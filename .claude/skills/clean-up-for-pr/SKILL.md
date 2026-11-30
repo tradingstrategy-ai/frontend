@@ -89,8 +89,9 @@ implementation rather than dumping the entire patch into context.
      components;
    - strict TypeScript, without an unexplained `any`, cast or
      `@ts-expect-error`;
-   - Zod schemas under `src/lib/schemas/` or `trade-executor/schemas/` for
-     data that crosses a network or file boundary;
+   - Zod schemas for data that crosses a network or file boundary, under
+     `src/lib/schemas/`, `trade-executor/schemas/` or in the feature's own
+     `schemas.ts` (for example `src/lib/top-vaults/schemas.ts`);
    - `TS_PUBLIC_` and `TS_PRIVATE_` environment variable prefixes, with
      private values kept out of client code;
    - semantic theme tokens instead of literal colours, sizes and breakpoints
@@ -134,6 +135,9 @@ timeout and completion rules. Those documents own the CLI recipes.
 | Codex              | Claude CLI        | Opus 5.5 (`--model claude-opus-5-5`)                                               |
 | Claude             | Codex CLI         | GPT 6.2 sol (`-m gpt-6.2-sol`); `-m gpt-6-sol` when the account cannot run 6.2 sol |
 
+Any other implementing agent, such as Grok, uses the Codex row: Claude CLI with
+Opus 5.5.
+
 Resolve and smoke-test the exact requested model before a substantial review.
 Use the listed fallback only after the smoke test fails with a model
 availability error, and name the model that actually ran in the report. Do not
@@ -173,8 +177,10 @@ git diff --check
 
 A failure in a file the change does not touch is not part of the cleanup:
 confirm it is unrelated and report it instead of fixing it here. `CLAUDE.md`
-asks for `pnpm run format` before a commit or PR; when it rewrites files outside
-the reviewed paths, leave those out of the commit and report them.
+asks for formatted code before a commit or PR. Formatting the reviewed paths as
+above meets that, and `pnpm run lint` checks the rest of the repository. When
+that check names files outside the change, report them and leave them as they
+are: `pnpm run format` would rewrite work that is not part of this change.
 
 Run the focused tests for the change as described in
 [tests.md](../../../docs/tests.md): `pnpm run test:unit --run path/to/file.test.ts`

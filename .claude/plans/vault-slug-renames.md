@@ -74,9 +74,10 @@ the same vault and chains of renames (A → B → C) need nothing extra.
 The module keeps the table in memory as `slug → set of vault ids` and exposes:
 
 - `recordVaultSlugs(vaults)`:
-  - First call in a process: open the file, create the table, insert the committed seed
-    (section 6) with `ON CONFLICT DO NOTHING`, read every row into the map.
-  - Every call: compare the export with the map. Only when it contains a
+  - Until the history is loaded: open the file, create the table, insert the committed seed
+    (section 6) with `ON CONFLICT DO NOTHING`, read every row into the map, then mark the history
+    as loaded. A failed or timed-out attempt leaves it unloaded and the next call tries again.
+  - Once loaded, every call: compare the export with the map. Only when it contains a
     `(chain_id, address, slug)` the map lacks, insert those rows (deduplicated first, so one
     statement never carries the same key twice) in one multi-row
     `INSERT … ON CONFLICT DO NOTHING` and add them to the map.
@@ -90,12 +91,14 @@ The module keeps the table in memory as `slug → set of vault ids` and exposes:
     corrupt file) is logged with a `vault slug history` prefix and never thrown; the map keeps
     what it has and the next reload tries again.
 - `findVaultBySlug(slug)`: synchronous map lookup. Returns `{ chainId, address }` when the slug has
-  belonged to exactly one vault, `'ambiguous'` when it has belonged to several (stays 404) and
-  `undefined` when the history does not know it. A seed row and a recorded row for different
-  vaults therefore disable the redirect for that slug instead of guessing.
+  belonged to exactly one vault. Returns `undefined` (stays 404) when the history does not know
+  the slug, when the slug has belonged to several vaults, and while the history is not loaded. A
+  seed row and a recorded row for different vaults therefore disable the redirect for that slug
+  instead of guessing, and a partly known history never answers.
 
 There is no separate lazy load: the vault page loader always awaits `getCachedTopVaults`, whose
-loader has run `recordVaultSlugs` at least once, so the map is filled before any lookup.
+loader has run `recordVaultSlugs` at least once. If that attempt failed, old slugs answer 404 until
+a later reload loads the history.
 
 Known limit: `docker compose down -v` deletes the file. Slugs recorded since release are lost
 then; the committed seed is re-imported on the next start.
@@ -106,7 +109,7 @@ In `src/lib/top-vaults/cache.ts`, the loader awaits `recordVaultSlugs(data.vault
 `fetchTopVaults` succeeds and before returning, so the map never lags the published export. With
 the 5-second deadline it adds at most that to a cold start, and nothing to requests otherwise. If
 it fails, the export is published anyway; a slug renamed in that export answers 404 until a later
-reload succeeds.
+reload succeeds (every old slug does, if the history itself has not loaded yet).
 
 ### 4. Redirect in the vault page loader
 
@@ -120,15 +123,12 @@ function (`resolveLegacyVaultSlug(slug, vaults, findVaultBySlug)`) so it can be 
    of the export. Google will treat this as a soft 404, so these URLs stay in the 404 report; the
    gain is the visitor message. The parameterised URLs are not separate pages for search: the
    canonical of `/vaults` drops the query string.
-3. `'ambiguous'` → 404, without the address fallback.
-4. Address fallback for slugs the history does not know: the slug ends in `-0x<40 hex>`. If a
-   chain name precedes the address (`-arbitrum-0x…`), look for the address among the vaults of
-   every chain with that slug (`getChainsBySlug`: `hyperliquid` is both chain 999 and 9999);
-   otherwise in the whole export. Exactly one vault → **301**. None or several → 404.
-5. Otherwise `error(404)` as now.
+3. Otherwise `error(404)` as now.
 
-The "no longer found" message therefore appears only for slugs the history or seed knows; an
-unknown slug stays a plain 404, so junk URLs are not redirected.
+The redirects therefore exist only for slugs the history or seed knows; an unknown slug stays a
+plain 404, so junk URLs are not redirected. The address at the end of an old slug
+(`…-arbitrum-0x8965…`) is not resolved at request time (decided): without the history it can match
+a vault with the same address on another chain. Such slugs are resolved once, by the backfill.
 
 ### 5. Message on the vaults landing page
 
@@ -150,7 +150,7 @@ The history starts empty, so renames before release are unknown. `scripts/backfi
 builds a seed from the SEO reports and the production data. It has no API code; its inputs are
 files:
 
-- `pnpm run seo:search-console pages --json --page-regex '/vaults' --start <16 months ago> --end <today>`
+- `pnpm --silent run seo:search-console pages --json --page-regex '/vaults' --start <16 months ago> --end <today>`
   saved to a file (Google omits low-traffic rows, so this is best available coverage);
 - the "Not found (404)" CSV exported from the Search Console UI (up to 1,000 examples);
 - the current top-vaults export, saved from R2 (the pattern in `scripts/check-connectivity.mjs`);
@@ -162,8 +162,9 @@ Steps:
    `/trading-view/<chain>/vaults/<slug>` paths (the last form also gives the chain, and sometimes
    `?a=<address>`) that is not a current slug.
 2. Resolve each to `(chain_id, address)` by address only: an address from `?a=` or a
-   `-0x<address>` suffix, with the chain from the URL or the chain name in the slug (every chain
-   id with that slug, as in section 4), and only when exactly one known vault matches.
+   `-0x<address>` suffix, with the chain from the URL or the chain name in the slug, and only
+   when exactly one known vault matches. A chain slug can stand for several chain ids
+   (`getChainsBySlug`: `hyperliquid` is both 999 and 9999), so match within all of them.
 3. Add the resolved rows to `src/lib/top-vaults/vault-slug-seed.json`
    (`[{ slug, chain_id, address }]`), keeping the rows already there, and print the counts and the
    unresolved slugs.
@@ -173,6 +174,8 @@ slug: of two vaults once named alike, the one that kept the name may hold the `-
 old plain slug belonged to the other. For an unresolved slug equal to the slugified `name`
 (`src/lib/helpers/slugify.ts`) of exactly one vault in the current export, the script prints that
 vault as a candidate; a person who has confirmed it adds the row by hand, and a rerun keeps it.
+The helper is the frontend's slug rule, which may differ from the export's, so the candidate list
+is a hint and can miss some.
 
 The seed is committed for review and extended when a later 404 report shows new slugs. Renumbered
 duplicates (`…-vault-3` → `…-vault-6`) that predate the history stay 404; recovering them from
@@ -191,24 +194,26 @@ older exports is out of scope.
 - Unit, `slug-history.test.ts` (temp-dir DuckDB file, module state reset between tests): records
   slugs; finds an old slug after a rename; a slug that has belonged to two vaults returns nothing;
   history survives reopening the file; an unchanged export does not open the file again; an
-  unwritable path logs and does not throw; a call made while an earlier one has not settled does
-  not start a second operation.
+  unwritable path logs and does not throw; after a failed first call a later call loads the file
+  and an old slug from it resolves; a call made while an earlier one has not settled does not
+  start a second operation.
 - Unit, `resolveLegacyVaultSlug`, asserting status and location: rename → 301 to the current
-  vault; vault gone → 302 to `/vaults?vault-not-found=<slug>`; address suffix with a chain name;
-  an address on both `hyperliquid` chains → no match; an address on two chains without a chain
-  name → no match; an ambiguous slug with an address suffix → no match; unknown slug → no match.
-- Unit, backfill resolution: the same address cases, `?a=` with a chain-scoped URL, a name-only
-  match printed as a candidate and not seeded, existing seed rows kept.
+  vault; vault gone → 302 to `/vaults?vault-not-found=<slug>`; unknown slug, also one ending in
+  an address → no match.
+- Unit, backfill resolution: address suffix with a chain name; an address on both `hyperliquid`
+  chains → unresolved; an address on two chains without a chain name → unresolved; `?a=` with a
+  chain-scoped URL; a name-only match printed as a candidate and not seeded; existing seed rows
+  kept.
 - Unit, the message helper: a valid slug is shown; a value with other characters or over 200
   characters shows the sentence without it; the slug of a vault in the export gives no message.
-- Integration (`tests/integration/vaults/`): an old `-0x<address>` slug 301s to the mock vault;
-  `/vaults?vault-not-found=old-vault` shows the message with the slug.
-- Test wiring: `.env.test` sets `TS_PRIVATE_VAULT_SLUG_DB` under the test build directory and
+- Integration (`tests/integration/vaults/`): `/vaults?vault-not-found=old-vault` shows the message
+  with the slug; an unknown slug still answers 404. The redirects are covered by the unit tests:
+  the mock export has no renamed or removed vault.
+- Test wiring: `.env.test` sets `TS_PRIVATE_VAULT_SLUG_DB=.cache/vault-slugs-test.duckdb` and
   `webServerConfig` (`tests/helpers.ts`) deletes the file and its `.wal` at start, as it does for
-  the strategies cache. Unit tests that reach the real top-vaults loader
-  (`page-cache.server.test.ts`, `vault-search.server.test.ts`) must not write
-  `.cache/vault-slugs.duckdb`: check whether they mock the cache, and if not, make
-  `recordVaultSlugs` a no-op under Vitest unless a path is set.
+  the strategies cache. The existing unit tests that touch the top-vaults cache
+  (`page-cache.server.test.ts`, `vault-search.server.test.ts`) mock `$lib/top-vaults/cache`, so
+  none of them opens the default file.
 
 ## Documentation
 
@@ -217,14 +222,15 @@ older exports is out of scope.
 
 ## Acceptance criteria
 
-- `/vaults/gmx-market-weth-usdc-arbitrum-0x8965e821c7c8c09c6eb3cb9ccf7eb6f386441ea2` 301s to
-  `/vaults/gm-syrup-weth-usdc`; its `/trading-view/vaults/…` form reaches it in two 301s.
+- `/vaults/gmx-market-weth-usdc-arbitrum-0x8965e821c7c8c09c6eb3cb9ccf7eb6f386441ea2` (in the seed)
+  301s to `/vaults/gm-syrup-weth-usdc`; its `/trading-view/vaults/…` form reaches it in two 301s.
 - After an export renames a vault, its old slug 301s to the new one, also after a process restart.
 - A known slug whose vault left the export 302s to `/vaults?vault-not-found=<slug>`, which shows
   the message with the slug.
 - The backfill seeds old slugs by address only; the others are listed, with name matches marked
   as candidates for a person to confirm.
-- No redirect added here points to a different vault: ambiguous slugs and addresses stay 404.
+- No redirect added here points to a different vault: a slug that has belonged to several vaults
+  stays 404.
 - A DuckDB failure never turns a page into a 500, and no DuckDB call runs while serving a page
   except inside the cold-start top-vaults load, bounded at 5 seconds.
 
@@ -236,6 +242,8 @@ older exports is out of scope.
 - A browser that cached a 301 for a slug later reused by another vault keeps going to the old
   vault; the existing id and address redirects share this edge case.
 - Uppercase legacy slugs do not match the slug route and stay 404.
+- An old slug that is in no Search Console report is not in the seed and stays 404, even when it
+  ends in the vault's address.
 - The existing address redirects (`/vaults/0x<address>` and `?a=` on
   `/trading-view/<chain>/vaults/<slug>`) keep taking the first vault with that address on any
   chain; they are not changed here.

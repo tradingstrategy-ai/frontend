@@ -111,7 +111,7 @@ Recommended local patterns:
 codex exec "Review uncommitted changes for correctness bugs only"
 
 # Pass logs as context while keeping the prompt explicit.
-pnpm run test:unit --run src/lib/foo.test.ts 2>&1 \
+pnpm run test:unit --run src/lib/helpers/chain.test.ts 2>&1 \
   | codex exec "Explain the failure and suggest the smallest fix"
 
 # Run with explicit permissions in automation. `codex exec` selects the sandbox
@@ -364,13 +364,14 @@ here still applies.
 On 2026-11-29, Codex CLI 0.157.0 signed in with a ChatGPT account rejected both
 `-m gpt-6.2-sol` and `-m gpt-6.1-sol` with `model_not_in_accessible_catalog`
 ("not supported when using Codex with a ChatGPT account"), although
-`~/.codex/models_cache.json` lists them; `-m gpt-6-sol` had completed two
-reviews on 2026-11-27. The model cache is therefore not proof of availability:
-smoke-test with a one-line prompt first.
+`~/.codex/models_cache.json` lists them, and `-m gpt-6.2-sol` failed the same
+way on 2026-11-30. `-m gpt-6-sol` completed reviews on 2026-11-27 and
+2026-11-30. The model cache is therefore not proof of availability: smoke-test
+with a one-line prompt first.
 
-Use the other agent as a reviewer when:
+Outside that workflow, also use the other agent as a reviewer when:
 
-1. The change touches state accounting, execution, security, or money movement.
+1. The change touches wallet transactions, deposits and redemptions, or security.
 2. The first agent wrote a large test or complex fixture.
 3. You want a second model to challenge assumptions before opening a pull request.
 4. You suspect the first agent is stuck in a local optimum.
@@ -576,8 +577,8 @@ git rev-parse --show-toplevel
 ```
 
 For this repository's worktrees, link the ignored local files (`.env.local`,
-`data/`) from the main checkout before running a dev server or tests; see
-[worktree.md](worktree.md).
+`data/`) from the main checkout before running a dev server or checks that need
+private data; see [worktree.md](worktree.md).
 
 ### The agent misses repository instructions
 
@@ -606,7 +607,7 @@ invocation assumptions.
 Symptoms:
 
 - Full test suite starts unexpectedly.
-- Long-running fork tests or Docker pulls start during review.
+- The integration or e2e suite, a production build or Docker pulls start during review.
 - CI-like commands exceed local time budgets.
 
 Avoid it:

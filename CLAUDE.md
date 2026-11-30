@@ -80,7 +80,7 @@ pnpm run test:integration # Run integration tests (requires build)
 **TypeScript:**
 
 - Strict mode enabled
-- Schemas defined with Zod in `src/lib/schemas/` and `trade-executor/schemas/`
+- Schemas defined with Zod in `src/lib/schemas/`, `trade-executor/schemas/` or a feature's own `schemas.ts` (e.g. `src/lib/top-vaults/schemas.ts`)
 
 **Environment variables:**
 
