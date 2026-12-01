@@ -15,7 +15,7 @@ working on that area:
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `.claude/docs/agent-tips-and-tricks.md` | **MANDATORY read before any Grok, Claude or Codex CLI cross-agent operation** (reviews, sanity checks, or one-off runs) |
 | `.claude/docs/worktree.md`              | Required local env and data symlinks when running dev servers or private-data checks from git worktrees                 |
-| `.claude/docs/adding-a-strategy.md`     | Publish a deployed trade-executor strategy: tags, `strategies.json` on harris2, restart and page checks                 |
+| `.claude/docs/frontend.md`              | Publish a deployed trade-executor strategy: tags, `strategies.json` on harris2, restart and page checks                 |
 
 ## Agent review workflows
 
