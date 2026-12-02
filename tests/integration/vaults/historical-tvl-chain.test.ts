@@ -41,8 +41,8 @@ test.describe('historical vault TVL by chain chart data endpoint', () => {
 		}
 	});
 
-	test('serves Brotli-compressed responses when requested', async ({ request }) => {
-		const response = await request.get('/vaults/historical-tvl-chain/chart-data', {
+	test('serves a Brotli-compressed weekly-only response when requested', async ({ request }) => {
+		const response = await request.get('/vaults/historical-tvl-chain/chart-data.bin?resolution=weekly', {
 			headers: { 'accept-encoding': 'br' }
 		});
 
@@ -52,15 +52,16 @@ test.describe('historical vault TVL by chain chart data endpoint', () => {
 
 		const data = await response.json();
 		expect(data.series.length).toBeGreaterThan(0);
+		expect(data).not.toHaveProperty('daily');
 	});
 });
 
 test.describe('historical vault TVL by chain page', () => {
 	test('recovers from a transient chart-data 500 without a page reload', async ({ page }) => {
-		let requests = 0;
+		const resolutions: Array<string | null> = [];
 		await page.route('**/vaults/historical-tvl-chain/chart-data.bin?*', async (route) => {
-			requests += 1;
-			if (requests === 1) {
+			resolutions.push(new URL(route.request().url()).searchParams.get('resolution'));
+			if (resolutions.length === 1) {
 				await route.fulfill({ status: 500, body: 'Internal error' });
 			} else {
 				await route.continue();
@@ -68,7 +69,7 @@ test.describe('historical vault TVL by chain page', () => {
 		});
 		await page.goto('/vaults/historical-tvl-chain');
 		await expect(page.locator('.chart-canvas canvas')).toBeVisible({ timeout: 15000 });
-		expect(requests).toBe(2);
+		expect(resolutions).toEqual(['weekly', 'weekly']);
 		await expect(page.getByTestId('vault-scatter-plot')).not.toContainText('Failed to fetch');
 	});
 

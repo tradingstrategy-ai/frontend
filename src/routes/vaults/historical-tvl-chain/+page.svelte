@@ -5,13 +5,11 @@ Benchmark the matching server-side aggregation with
 `pnpm run benchmark:historical-tvl-chain`.
 -->
 <script lang="ts">
-	import { chartDataUrl } from '$lib/helpers/edge-cache';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { JsonLd } from 'svelte-meta-tags';
 	import MetaTags from '$lib/social-card/SocialCardMetaTags.svelte';
-	import { onMount } from 'svelte';
-	import { fetchHistoricalTvl } from '$lib/echarts/fetch-historical-tvl';
+	import { loadHistoricalTvlChart } from '$lib/echarts/load-historical-tvl-chart.svelte';
 	import Alert from '$lib/components/Alert.svelte';
 	import HeroBanner from '$lib/components/HeroBanner.svelte';
 	import Section from '$lib/components/Section.svelte';
@@ -21,42 +19,14 @@ Benchmark the matching server-side aggregation with
 	import VaultListingsSelector from '$lib/top-vaults/VaultListingsSelector.svelte';
 	import HistoricalTvlChainChart from './HistoricalTvlChainChart.svelte';
 
-	let chartData = $state<HistoricalTvlByChainPayload | null>(null);
-	let chartLoading = $state(true);
-	let chartError = $state<string | null>(null);
-
 	const title = 'Historical vault TVL by chain';
 	const description = 'Explore how stablecoin vault TVL has evolved on different blockchains over time.';
 	const chartDataVersion = 'usd-rates-v3';
+	const chart = loadHistoricalTvlChart<HistoricalTvlByChainPayload>(
+		resolve(`/vaults/historical-tvl-chain/chart-data?v=${chartDataVersion}`)
+	);
+	let chartData = $derived(chart.data);
 	let pageUrl = $derived(new URL(page.url.pathname, page.url.origin).href);
-
-	onMount(() => {
-		let cancelled = false;
-		const controller = new AbortController();
-
-		(async () => {
-			try {
-				chartLoading = true;
-				chartError = null;
-
-				const payload = await fetchHistoricalTvl<HistoricalTvlByChainPayload>(
-					chartDataUrl(resolve(`/vaults/historical-tvl-chain/chart-data?v=${chartDataVersion}`)),
-					controller.signal
-				);
-				if (!cancelled) chartData = payload;
-			} catch (loadError) {
-				if (cancelled) return;
-				chartError = loadError instanceof Error ? loadError.message : 'Failed to load chart data.';
-			} finally {
-				if (!cancelled) chartLoading = false;
-			}
-		})();
-
-		return () => {
-			cancelled = true;
-			controller.abort();
-		};
-	});
 </script>
 
 <MetaTags
@@ -101,7 +71,7 @@ Benchmark the matching server-side aggregation with
 	</Section>
 
 	<Section padding="sm" class="chart-section">
-		<HistoricalTvlChainChart data={chartData} dataLoading={chartLoading} error={chartError} />
+		<HistoricalTvlChainChart data={chartData} dataLoading={chart.loading} error={chart.error} />
 		<ScatterPlotSelector />
 	</Section>
 
