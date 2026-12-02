@@ -87,8 +87,6 @@ Use `ratingProvider` to show a provider-specific risk rating column.
 		beforeTable?: Snippet;
 		/** Optional listing sections below the main table. */
 		afterTable?: Snippet;
-		/** Whole-database vault count for the "out of {total}" listing meta on pre-filtered listings */
-		totalVaultCount?: number;
 		/** Include blacklisted vaults in the listing summary stats. */
 		includeBlacklistedInStats?: boolean;
 		/** Exclude vaults above this TVL from listing summary TVL and TVL-weighted stats. */
@@ -139,7 +137,6 @@ Use `ratingProvider` to show a provider-specific risk rating column.
 		detailDescription,
 		beforeTable,
 		afterTable,
-		totalVaultCount,
 		includeBlacklistedInStats,
 		maxSummaryTvlUsd,
 		disableBlacklistedStrikethrough,
@@ -312,7 +309,6 @@ Use `ratingProvider` to show a provider-specific risk rating column.
 			{:else}
 				<TopVaultsTable
 					{topVaults}
-					{totalVaultCount}
 					{chain}
 					{tvlThreshold}
 					{tvlTriggerLabel}

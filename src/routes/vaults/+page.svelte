@@ -54,7 +54,6 @@ DeFi vault rankings — the landing page for "defi vaults" / "best defi vaults" 
 
 <TopVaultsPage
 	topVaults={data.initialTopVaults}
-	totalVaultCount={data.totalVaultCount}
 	initialHasMore={data.initialHasMore}
 	listingKey={data.listingKey}
 	listingSummary={data.listingSummary}

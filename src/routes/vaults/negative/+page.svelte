@@ -41,7 +41,6 @@ Stablecoin vault listing filtered to negative returns.
 	initialHasMore={data.initialHasMore}
 	listingKey={data.listingKey}
 	listingSummary={data.listingSummary}
-	totalVaultCount={data.totalVaultCount}
 	{title}
 	subtitle="Vaults with negative returns"
 	showFilters

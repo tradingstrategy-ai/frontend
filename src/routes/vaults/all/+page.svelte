@@ -42,7 +42,6 @@ Broad vault catalogue with controls for including problematic and blacklisted va
 	initialHasMore={data.initialHasMore}
 	listingKey={data.listingKey}
 	listingSummary={data.listingSummary}
-	totalVaultCount={data.totalVaultCount}
 	includeBlacklisted
 	title="Stablecoin vault catalogue"
 	subtitle={description}

@@ -41,7 +41,6 @@ Whitelisted vault listing for permissioned deposits.
 	initialHasMore={data.initialHasMore}
 	listingKey={data.listingKey}
 	listingSummary={data.listingSummary}
-	totalVaultCount={data.totalVaultCount}
 	includeBlacklisted
 	includeBlacklistedInStats
 	title="Whitelisted stablecoin vaults"

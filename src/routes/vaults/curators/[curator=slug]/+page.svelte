@@ -104,7 +104,6 @@ with an "about" panel and a TVL/return mini chart.
 
 <TopVaultsPage
 	topVaults={initialTopVaults}
-	totalVaultCount={data.totalVaultCount}
 	initialHasMore={data.initialHasMore}
 	listingKey={data.listingKey}
 	listingScope={data.listingScope}
@@ -137,7 +136,6 @@ with an "about" panel and a TVL/return mini chart.
 				<h2 id="{family}-vaults">{family?.toUpperCase()}-denominated vaults</h2>
 				<TopVaultsTable
 					topVaults={listing.initialTopVaults}
-					totalVaultCount={listing.totalVaultCount}
 					initialHasMore={listing.initialHasMore}
 					listingKey={listing.listingKey}
 					listingScope={listing.listingScope}

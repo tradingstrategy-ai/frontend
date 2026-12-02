@@ -41,7 +41,6 @@ High-TVL stablecoin vault listing.
 	initialHasMore={data.initialHasMore}
 	listingKey={data.listingKey}
 	listingSummary={data.listingSummary}
-	totalVaultCount={data.totalVaultCount}
 	title="High TVL stablecoin vaults"
 	subtitle={description}
 	showFilters

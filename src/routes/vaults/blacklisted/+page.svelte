@@ -60,5 +60,4 @@ Blacklisted vault listing.
 	defaultHideUnknown={0}
 	defaultSort="tvl"
 	defaultDirection="desc"
-	totalVaultCount={data.totalVaultCount}
 />
