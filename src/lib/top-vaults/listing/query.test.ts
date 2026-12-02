@@ -269,6 +269,22 @@ describe('vault listing query', () => {
 		});
 	});
 
+	it('includes Derive vaults with at least $500 TVL by default', () => {
+		const vaults = [
+			createTestVault('Below minimum', { protocol: 'Derive', current_nav: 499 }),
+			createTestVault('At minimum', { protocol: 'Derive', current_nav: 500 }),
+			createTestVault('Above minimum', { protocol: 'Derive', current_nav: 750 }),
+			createTestVault('Other protocol', { current_nav: 750 })
+		];
+		const defaults = getVaultListingDefaults('protocol', 'derive');
+		const query = parseVaultListingQuery(new URLSearchParams(), defaults);
+		const result = queryVaultListing(filterVaultListingScope(vaults, 'protocol', 'derive'), query, options);
+
+		expect(result.vaults.map((vault) => vault.name).sort()).toEqual(['Above minimum', 'At minimum']);
+		expect(result.hiddenByTvl).toBe(1);
+		expect(getVaultListingDefaults('protocol', 'gmx').tvl).toBe('10k');
+	});
+
 	it('includes unknown protocols and AMM-like vaults on provider rating pages', () => {
 		for (const key of ['core3-ratings', 'xerberus-ratings'] as const) {
 			expect(parseVaultListingQuery(new URLSearchParams(), getVaultListingDefaults(key))).toMatchObject({
