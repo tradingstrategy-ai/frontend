@@ -2,7 +2,7 @@
  * Generate sitemap with entries for each chain
  */
 import { SitemapStream } from 'sitemap';
-import { chains } from '$lib/helpers/chain';
+import { canonicalChains } from '$lib/helpers/chain';
 
 const path = 'trading-view';
 const priority = 0.8;
@@ -10,7 +10,7 @@ const priority = 0.8;
 export async function GET({ setHeaders, url }) {
 	const stream = new SitemapStream({ hostname: url.origin });
 
-	for (const chain of chains) {
+	for (const chain of canonicalChains) {
 		const chainUrl = `${path}/${chain.slug}`;
 		stream.write({ url: chainUrl, priority });
 

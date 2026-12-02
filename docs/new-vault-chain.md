@@ -19,6 +19,7 @@ Add an entry to the `chains` array in `src/lib/helpers/chain.ts`:
 ```
 
 - Chains sharing a slug (e.g. HyperEVM 999 and HyperCore 9999 both use `'hyperliquid'`) are grouped together in listings and statistics.
+- Native Derive V3 exchange vaults use synthetic chain ID `9993` and share the `derive` grouping and logo with Derive L2 (`957`).
 - Set `sortOrder` only for fully supported chains that should appear in a fixed order.
 
 ## 2. Chain logo
@@ -39,6 +40,7 @@ Each chain may use a different ID format in the vault data:
 | HyperCore / GRVT           | `{chainId}-vlt:{id}`               | `325-vlt:38t5xhy...`                |
 | Lighter                    | `{chainId}-lighter-pool-{number}`  | `9998-lighter-pool-281474976625478` |
 | Hibachi                    | `{chainId}-hibachi-vault-{number}` | `9997-hibachi-vault-2`              |
+| Derive V3                  | `9993-derive-v3-vault-{number}`    | `9993-derive-v3-vault-117554`       |
 
 Add a new alternative to the regex group:
 

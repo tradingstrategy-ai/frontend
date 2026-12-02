@@ -8,7 +8,7 @@
 	import Button from '$lib/components/Button.svelte';
 	import HeroBanner from '$lib/components/HeroBanner.svelte';
 	import Section from '$lib/components/Section.svelte';
-	import { chains } from '$lib/helpers/chain';
+	import { canonicalChains } from '$lib/helpers/chain';
 	import { getLogoUrl } from '$lib/helpers/assets';
 </script>
 
@@ -26,7 +26,7 @@
 
 	<Section>
 		<div class="chains">
-			{#each chains as chain (chain.id)}
+			{#each canonicalChains as chain (chain.slug)}
 				<a class="tile b" href={resolve('/trading-view/[chain=slug]', { chain: chain.slug })}>
 					<div class="tile c">
 						<img alt={`${chain.name} logo`} src={getLogoUrl('blockchain', chain.slug)} />

@@ -26,6 +26,12 @@ describe('vaultId param matcher', () => {
 		expect(match('9995-apex-vault-1856279848381710336')).toBe(true);
 	});
 
+	test('matches native Derive V3 vaults on their dataset chain only', () => {
+		expect(match('9993-derive-v3-vault-117554')).toBe(true);
+		expect(match('957-derive-v3-vault-117554')).toBe(false);
+		expect(match('9993-derive-v3-vault-invalid')).toBe(false);
+	});
+
 	test('rejects bare address without chain ID', () => {
 		expect(match('0xabc123')).toBe(false);
 	});
