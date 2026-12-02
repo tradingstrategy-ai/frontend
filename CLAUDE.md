@@ -24,6 +24,22 @@ working on that area:
 - `codex exec` selects the sandbox directly (`--sandbox read-only` for reviews) and does **not** accept `--ask-for-approval` (that flag is interactive-only).
 - Do not fall back to generic `claude --help`, plugin docs, or ad-hoc CLI flags until the local troubleshooting doc has been checked.
 
+## Skills
+
+Repository skills live under `.claude/skills/<skill-name>/SKILL.md`:
+
+| Skill                                                      | Description                                                                               |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [clean-up-for-pr](.claude/skills/clean-up-for-pr/SKILL.md) | Cleanup checklist and independent cross-agent review before a change is handed off for PR |
+| [create-issue](.claude/skills/create-issue/SKILL.md)       | Create a structured GitHub issue in tradingstrategy-ai/frontend                           |
+
+After completing a feature, bug fix or documentation change, use
+[clean-up-for-pr](.claude/skills/clean-up-for-pr/SKILL.md) before the review
+handoff. It covers code simplification, factual copy, documentation, repository
+conformance, browser verification of UI changes and an independent review with
+the opposite agent. Run it once for the completed change; delegated reviewers
+must not start another cleanup review.
+
 ## Language conventions
 
 - Use UK/British English: `visualise` not `visualize`, `colour` not `color`
@@ -64,7 +80,7 @@ pnpm run test:integration # Run integration tests (requires build)
 **TypeScript:**
 
 - Strict mode enabled
-- Schemas defined with Zod in `src/lib/schemas/` and `trade-executor/schemas/`
+- Schemas defined with Zod in `src/lib/schemas/`, `trade-executor/schemas/` or a feature's own `schemas.ts` (e.g. `src/lib/top-vaults/schemas.ts`)
 
 **Environment variables:**
 

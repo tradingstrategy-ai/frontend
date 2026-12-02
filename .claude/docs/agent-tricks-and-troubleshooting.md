@@ -111,7 +111,7 @@ Recommended local patterns:
 codex exec "Review uncommitted changes for correctness bugs only"
 
 # Pass logs as context while keeping the prompt explicit.
-poetry run pytest tests/foo.py -q 2>&1 \
+pnpm run test:unit --run src/lib/helpers/chain.test.ts 2>&1 \
   | codex exec "Explain the failure and suggest the smallest fix"
 
 # Run with explicit permissions in automation. `codex exec` selects the sandbox
@@ -352,9 +352,26 @@ Notes:
 
 ## Cross-agent review patterns
 
-Use the other agent as a reviewer when:
+For a completed feature, bug fix or documentation change, run
+[clean-up-for-pr](../skills/clean-up-for-pr/SKILL.md). The skill owns the
+cleanup checklist and requested reviewer models: Codex uses Claude CLI with
+Opus 5.5; Claude uses Codex CLI with GPT 6.2 sol, falling back to GPT 6 sol
+when the account cannot run it. Resolve and smoke-test the exact requested
+model; generic model examples in this document do not override that selection.
+The invocation, tool access, streaming, timeout and result-validation guidance
+here still applies.
 
-1. The change touches state accounting, execution, security, or money movement.
+On 2026-11-29, Codex CLI 0.157.0 signed in with a ChatGPT account rejected both
+`-m gpt-6.2-sol` and `-m gpt-6.1-sol` with `model_not_in_accessible_catalog`
+("not supported when using Codex with a ChatGPT account"), although
+`~/.codex/models_cache.json` lists them, and `-m gpt-6.2-sol` failed the same
+way on 2026-11-30. `-m gpt-6-sol` completed reviews on 2026-11-27 and
+2026-11-30. The model cache is therefore not proof of availability: smoke-test
+with a one-line prompt first.
+
+Outside that workflow, also use the other agent as a reviewer when:
+
+1. The change touches wallet transactions, deposits and redemptions, or security.
 2. The first agent wrote a large test or complex fixture.
 3. You want a second model to challenge assumptions before opening a pull request.
 4. You suspect the first agent is stuck in a local optimum.
@@ -491,7 +508,7 @@ Avoid it:
 Better prompt:
 
 ```text
-Review only tradeexecutor/cli/testtrade.py and tradeexecutor/strategy/pandas_trader/position_manager.py first.
+Review only src/lib/top-vaults/cache.ts and src/routes/vaults/[vault=slug]/+page.server.ts first.
 Then inspect tests only if needed to validate coverage.
 ```
 
@@ -548,7 +565,7 @@ Avoid it:
 Symptoms:
 
 - Findings refer to the parent repository instead of the worktree.
-- Tests import parent source instead of worktree source.
+- The dev server or tests run from the main checkout instead of the worktree.
 - The branch name or status does not match expectations.
 
 Avoid it:
@@ -559,31 +576,30 @@ git status --short --branch
 git rev-parse --show-toplevel
 ```
 
-For this repository's worktrees, run tests through the parent Poetry environment but force worktree imports:
-
-```shell
-source .local-test.env && PYTHONPATH="$(pwd):$PYTHONPATH" poetry run pytest tests/path/to/test.py
-```
+For this repository's worktrees, link the ignored local files (`.env.local`,
+`data/`) from the main checkout before running a dev server or checks that need
+private data; see [worktree.md](worktree.md).
 
 ### The agent misses repository instructions
 
 Symptoms:
 
-- Test docstrings do not follow repo rules.
-- Commands omit `source .local-test.env`.
-- Python style diverges from `AGENTS.md`.
+- Components lack the `@component` comment or use legacy Svelte 4 syntax.
+- Commands use `pnpm run preview` for development checks.
+- Text uses US English or title-case headings.
 
 Avoid it:
 
-- Tell the reviewer to read `AGENTS.md` first.
+- Tell the reviewer to read `CLAUDE.md` first (`AGENTS.md` is a symlink to it).
 - Cite the relevant instruction in the prompt.
-- Ask specifically for "AGENTS.md compliance" as a review axis.
+- Ask specifically for "CLAUDE.md compliance" as a review axis.
 
 Good prompt:
 
 ```text
-Read AGENTS.md first. Review the new pytest tests for repository instruction compliance:
-docstring format, comments matching steps, type hints, and command invocation assumptions.
+Read CLAUDE.md first. Review the new Vitest and Playwright tests for repository instruction
+compliance: test placement per docs/tests.md, JSDoc comments, strict typing, and command
+invocation assumptions.
 ```
 
 ### The agent runs too much
@@ -591,7 +607,7 @@ docstring format, comments matching steps, type hints, and command invocation as
 Symptoms:
 
 - Full test suite starts unexpectedly.
-- Long-running fork tests or Docker pulls start during review.
+- The integration or e2e suite, a production build or Docker pulls start during review.
 - CI-like commands exceed local time budgets.
 
 Avoid it:
