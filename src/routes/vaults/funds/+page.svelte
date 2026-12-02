@@ -103,7 +103,6 @@ Tokenised fund listing for vaults with a regulated fund structure.
 			initialHasMore={data.initialHasMore}
 			listingKey={data.listingKey}
 			listingSummary={data.listingSummary}
-			totalVaultCount={data.totalVaultCount}
 		/>
 	</Section>
 

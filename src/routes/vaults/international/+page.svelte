@@ -58,7 +58,6 @@ International vault listing for non-USD-denominated vaults.
 	initialHasMore={data.initialHasMore}
 	listingKey={data.listingKey}
 	listingSummary={data.listingSummary}
-	totalVaultCount={data.totalVaultCount}
 	title="International stablecoin vaults"
 	subtitle={pageSubtitle}
 	showFilters

@@ -141,7 +141,6 @@ Vault listing and overview for one protocol.
 
 <TopVaultsPage
 	topVaults={initialTopVaults}
-	totalVaultCount={data.totalVaultCount}
 	initialHasMore={data.initialHasMore}
 	listingKey={data.listingKey}
 	listingScope={data.listingScope}

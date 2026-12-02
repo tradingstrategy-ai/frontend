@@ -41,7 +41,6 @@ Recently launched stablecoin vault listing.
 	initialHasMore={data.initialHasMore}
 	listingKey={data.listingKey}
 	listingSummary={data.listingSummary}
-	totalVaultCount={data.totalVaultCount}
 	title="New DeFi stablecoin vaults"
 	subtitle="The best performing new DeFi stablecoin vaults"
 	showFilters

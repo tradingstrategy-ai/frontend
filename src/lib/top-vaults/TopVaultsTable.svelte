@@ -176,8 +176,6 @@ name shows its curator instead of repeating the protocol name.
 		defaultDirection?: 'asc' | 'desc';
 		/** Show skeleton loading state while vault data is being fetched */
 		loading?: boolean;
-		/** Override for the "out of {total}" listing meta; defaults to the vaults passed in (use to show the whole-database count on pre-filtered listings) */
-		totalVaultCount?: number;
 		/** Include blacklisted vaults in the listing summary stats. */
 		includeBlacklistedInStats?: boolean;
 		/** Exclude vaults above this TVL from listing summary TVL and TVL-weighted stats. */
@@ -240,7 +238,6 @@ name shows its curator instead of repeating the protocol name.
 		defaultSort,
 		defaultDirection,
 		loading = false,
-		totalVaultCount: totalVaultCountProp,
 		includeBlacklistedInStats = false,
 		maxSummaryTvlUsd,
 		disableBlacklistedStrikethrough = false,
@@ -781,10 +778,6 @@ name shows its curator instead of repeating the protocol name.
 	// Count of hidden vaults
 	let hiddenByTvl = $derived(serverListingSummary?.hiddenByTvl ?? hiddenVaults.length);
 
-	// Total vault count for the listing meta — the whole-database count when
-	// provided by the page, otherwise the vaults available to this listing
-	let totalVaultCount = $derived(totalVaultCountProp ?? topVaults.vaults.length);
-
 	// Filter vaults matching all active listing filters.
 	let filteredVaults = $derived.by(() => {
 		const filterCompareStr = filterValue.trim().toLowerCase();
@@ -1176,10 +1169,7 @@ name shows its curator instead of repeating the protocol name.
 			<Tooltip>
 				<svelte:fragment slot="trigger"
 					>{matchingVaultCount}
-					{matchingVaultCount === 1
-						? listingAssetType
-						: listingAssetTypePlural}{#if totalVaultCount > matchingVaultCount}
-						<span>&nbsp;out of {totalVaultCount}</span>{/if}</svelte:fragment
+					{matchingVaultCount === 1 ? listingAssetType : listingAssetTypePlural}</svelte:fragment
 				>
 				<svelte:fragment slot="popup"
 					>{#if hiddenByTvl > 0}

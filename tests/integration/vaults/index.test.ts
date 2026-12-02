@@ -593,9 +593,11 @@ test.describe('vault index page', () => {
 				'Blacklisting reasons include illiquidity, depegging of the denominating fiat token, being a subvault of a composite, and suspicious activities.'
 			)
 		).toBeVisible();
-		await expect(page.getByTestId('top-vaults-meta')).toContainText('3 vaults out of');
-		await expect(page.getByTestId('top-vaults-meta')).toContainText('TVL $8M');
-		await expect(page.getByTestId('top-vaults-meta')).toContainText('Avg. return 20.00%');
+		const meta = page.getByTestId('top-vaults-meta');
+		await expect(meta).toContainText('3 vaults');
+		await expect(meta).not.toContainText('out of');
+		await expect(meta).toContainText('TVL $8M');
+		await expect(meta).toContainText('Avg. return 20.00%');
 	});
 
 	test('reveals blacklisted vaults while preserving the scroll position', async ({ page }) => {

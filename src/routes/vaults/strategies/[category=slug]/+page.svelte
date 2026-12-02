@@ -53,7 +53,6 @@ Vault listing for a source-defined investment strategy category.
 
 <TopVaultsPage
 	topVaults={initialTopVaults}
-	totalVaultCount={data.totalVaultCount}
 	initialHasMore={data.initialHasMore}
 	listingKey={data.listingKey}
 	listingScope={data.listingScope}

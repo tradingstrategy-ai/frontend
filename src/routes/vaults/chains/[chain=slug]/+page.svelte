@@ -68,7 +68,6 @@ Vault listing and overview for one blockchain or perpetual DEX venue.
 <TopVaultsPage
 	{chain}
 	topVaults={initialTopVaults}
-	totalVaultCount={data.totalVaultCount}
 	initialHasMore={data.initialHasMore}
 	listingKey={data.listingKey}
 	listingScope={data.listingScope}
