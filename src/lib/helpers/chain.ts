@@ -32,6 +32,8 @@ type ChainData = {
 	sortOrder?: number;
 };
 
+export const DERIVE_V3_CHAIN_ID = 9993;
+
 // Local registry of supported chains
 export const chains = (() => {
 	const arr = [
@@ -219,6 +221,16 @@ export const chains = (() => {
 			nativeCurrency: 'ETH',
 			hasBackendData: false
 		},
+		// Derive V3: Synthetic chain ID for native exchange vaults.
+		{
+			id: DERIVE_V3_CHAIN_ID,
+			slug: 'derive',
+			name: 'Derive',
+			homepage: 'https://www.derive.xyz/',
+			explorer: 'https://explorer.derive.xyz',
+			nativeCurrency: 'USD',
+			hasBackendData: false
+		},
 		// Lighter: Synthetic chain created for Lighter perpetual DEX vaults
 		{
 			id: 9998,
@@ -381,15 +393,19 @@ export function getChain(identifier: Maybe<number | string>) {
 	return chains.find(({ id, slug }) => id === identifier || slug === identifier);
 }
 
+/** One entry per slug for pages and links that use the slug as their identity. */
+export const canonicalChains = chains.filter((chain) => getChain(chain.slug) === chain);
+
 /**
  * Return the human-readable name for an individual chain.
  *
- * HyperEVM and HyperCore intentionally share the `hyperliquid` slug for
- * grouping, but an individual HyperEVM vault must still identify its chain.
+ * Chain groups can share a name while individual vaults identify their network
+ * or exchange venue.
  */
 export function getChainDisplayName(identifier: Maybe<number | string>): string {
 	const chain = getChain(identifier);
 	if (!chain) return typeof identifier === 'number' ? `Chain ${identifier}` : 'Unknown chain';
+	if (chain.id === DERIVE_V3_CHAIN_ID) return 'Derive V3';
 	return chain.id === HYPEREVM_CHAIN_ID ? 'HyperEVM' : chain.name;
 }
 
@@ -416,6 +432,11 @@ export function isPerpDexChainId(chainId: Maybe<number>): boolean {
  */
 export function getExplorerUrl(chain: Maybe<Chain>, hash: string) {
 	const baseUrl = chain?.explorer ?? 'https://blockscan.com';
+
+	if (chain?.id === DERIVE_V3_CHAIN_ID) {
+		const vaultId = /^derive-v3-vault-(\d+)$/.exec(hash)?.[1];
+		if (vaultId) return `https://app.derive.xyz/vaults/${vaultId}`;
+	}
 
 	if (chain?.id === SOLANA_CHAIN_ID) {
 		const account = isSolanaVaultAddress(hash) ? decodeSolanaVaultAddress(hash) : hash;
