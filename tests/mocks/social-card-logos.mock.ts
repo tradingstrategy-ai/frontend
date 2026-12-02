@@ -1,9 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { defineMock } from 'vite-plugin-mock-dev-server';
 
-// A valid 1×1 PNG is sufficient for exercising the local metadata-logo proxy.
+// A 3×3 PNG with an orange centre pixel and transparent edges.
 const png = Buffer.from(
-	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+	'iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGNgQAdvkjT+YwgCADARAnbnZRt9AAAAAElFTkSuQmCC',
 	'base64'
 );
 

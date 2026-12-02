@@ -1,5 +1,14 @@
 import { getVaultSparklineUrl } from '$lib/top-vaults/helpers';
 import type { CuratorInfo, VaultInfo } from '$lib/top-vaults/schemas';
+import type { MetadataLogoKind } from '$lib/metadata-logo/proxy';
+import { match as isSlug } from '../../params/slug';
+
+type SocialCardLogoKind = MetadataLogoKind | 'curator';
+
+interface SocialCardLogoMetadata {
+	slug: string;
+	logos: { light?: string | null; dark?: string | null; generic?: string | null };
+}
 
 // Social-card URLs end in `.png` so Cloudflare caches them; see `$lib/helpers/edge-cache`
 export const TRADING_STRATEGY_SOCIAL_IMAGE_PATH = '/social-card/trading-strategy.png';
@@ -51,6 +60,20 @@ export function getVaultSocialCardImageUrl(vault: Pick<VaultInfo, 'id'>, fallbac
  */
 export function getCuratorSocialLogoUrl(curator?: CuratorInfo | null): string | undefined {
 	return curator?.logos.generic ?? curator?.logos.light ?? curator?.logos.dark ?? undefined;
+}
+
+/**
+ * Return the generated card URL when an entity has a logo in its metadata.
+ *
+ * @param kind Source of the logo metadata
+ * @param metadata Entity with a logo and its canonical slug
+ */
+export function getMetadataSocialCardImageUrl(
+	kind: SocialCardLogoKind,
+	metadata?: SocialCardLogoMetadata | null
+): string | undefined {
+	if (!metadata || !isSlug(metadata.slug) || !Object.values(metadata.logos).some(Boolean)) return undefined;
+	return `/social-card/logo/${kind}/${encodeURIComponent(metadata.slug)}.png`;
 }
 
 /**

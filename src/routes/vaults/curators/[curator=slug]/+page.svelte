@@ -11,7 +11,7 @@ with an "about" panel and a TVL/return mini chart.
 	import MetaTags from '$lib/social-card/SocialCardMetaTags.svelte';
 	import VaultGroupMiniChart from '../../VaultGroupMiniChart.svelte';
 	import { formatDollar, formatPercent } from '$lib/helpers/formatters';
-	import { getCuratorSocialLogoUrl } from '$lib/social-card/helpers';
+	import { getCuratorSocialLogoUrl, getMetadataSocialCardImageUrl } from '$lib/social-card/helpers';
 	import { getItemListElements, getHubTitleParts } from '$lib/top-vaults/hub-seo';
 
 	let { data } = $props();
@@ -49,31 +49,31 @@ with an "about" panel and a TVL/return mini chart.
 		const about = curator.short_description ? ` ${asSentence(curator.short_description)}` : '';
 		return `${stats}${about}`;
 	});
-	// search-snippet meta description: same content clipped to fit; social cards
-	// and JSON-LD carry the full curator blurb
+	// Clip the listing summary for the search snippet.
 	let metaDescription = $derived(clipAtWord(fullDescription, META_DESCRIPTION_MAX_LENGTH));
+	let socialDescription = $derived(curator.short_description?.trim() || fullDescription);
 	let pageUrl = $derived(new URL(page.url.pathname, page.url.origin).href);
 	let logoUrl = $derived(getCuratorSocialLogoUrl(curator));
+	let socialImageUrl = $derived(getMetadataSocialCardImageUrl('curator', curator));
 	let socialProfileUrls = $derived([curator.twitter, curator.linkedin].filter((url) => url != null));
 </script>
 
 <MetaTags
 	{titleParts}
 	description={metaDescription}
-	image={logoUrl}
-	imageAlt={`${curatorName} logo`}
+	image={socialImageUrl}
+	imageAlt={socialImageUrl ? `${curatorName} logo` : undefined}
 	openGraph={{
 		siteName: 'Trading Strategy',
 		url: pageUrl,
 		title: heading,
-		description: fullDescription,
+		description: socialDescription,
 		type: 'website'
 	}}
 	twitter={{
 		site: '@TradingProtocol',
-		cardType: logoUrl ? 'summary_large_image' : 'summary',
 		title: heading,
-		description: fullDescription
+		description: socialDescription
 	}}
 />
 

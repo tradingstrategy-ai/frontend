@@ -18,8 +18,13 @@ The frontend uses Cloudflare CDN caching with TTL-based expiration. There is no 
 | `/logos/<type>/<slug>.svg`                            | 24 h         | Bundled SVG logos; the `.svg` extension makes Cloudflare cache them (extensionless URLs are never edge-cached by default) |
 | `/vaults/<id>/metrics.bin`                            | 1 h          | Vault chart data; also cached in server memory                                                                            |
 | `…/chart-data.bin`                                    | 5 min – 24 h | Chart data; endpoints that set no `Cache-Control` get 24 h                                                                |
-| `/social-card/….png`                                  | 24 h         | Share images (vault cards: 24 h + 7 d stale-while-revalidate)                                                             |
+| `/social-card/….png`                                  | 30 d         | Rendered logo cards use a 30-day file cache. Vault sparklines use 24 h + 7 d stale-while-revalidate.                      |
 | `/metadata-logo/<kind>/<slug>.webp` (`.avif`, `.bin`) | 24 h         | Protocol and stablecoin logos; versioned (`?v=`) URLs 1 year, immutable                                                   |
+
+Logo card PNGs are stored in `.cache/social-cards` by default. Docker Compose
+sets `TS_PRIVATE_SOCIAL_CARD_CACHE_DIR` to `/app/cache/social-cards` on the
+persistent cache volume. Each successful response advertises the remaining
+lifetime of its cached image.
 
 ## Edge-cacheable URLs
 
@@ -56,7 +61,10 @@ curl -sI "https://tradingstrategy.ai/_app/immutable/assets/<echarts-file>.js" | 
 
 ### After a release
 
-Cloudflare cache expires naturally within the TTL windows above. For most releases, no manual purge is needed — the longest TTL is 30 minutes.
+Cloudflare cache expires naturally within the TTL windows above. To refresh a
+logo card before its 30-day expiry, remove its cached PNG at the origin and
+purge the corresponding image URL from Cloudflare. The filenames are
+`logo-<kind>-<slug>.png`, `blockchain-<slug>.png` and `trading-strategy.png`.
 
 If a release includes urgent fixes visible on cached pages, purge manually:
 

@@ -48,12 +48,15 @@ test.describe('logo caching', () => {
 test.describe('edge-cacheable URLs', () => {
 	const DEFAULT_CACHE_CONTROL = 'public, max-age=86400, stale-while-revalidate=86400';
 
-	test('social cards are served as .png for 24 hours, and the old URL still works', async ({ request }) => {
+	test('logo cards are served as .png with a 30-day cache, and the old URL still works', async ({ request }) => {
 		for (const path of ['/social-card/trading-strategy.png', '/social-card/trading-strategy']) {
 			const response = await request.get(path);
 			expect(response.status(), path).toBe(200);
 			expect(response.headers()['content-type'], path).toBe('image/png');
-			expect(response.headers()['cache-control'], path).toBe(DEFAULT_CACHE_CONTROL);
+			const maxAge = response.headers()['cache-control']?.match(/^public, max-age=(\d+)$/)?.[1];
+			const thirtyDays = 30 * 24 * 60 * 60;
+			expect(Number(maxAge), path).toBeGreaterThan(thirtyDays - 60);
+			expect(Number(maxAge), path).toBeLessThanOrEqual(thirtyDays);
 			expect(response.headers()['x-robots-tag'], path).toBe('noindex');
 		}
 	});
@@ -86,6 +89,14 @@ test.describe('generated image endpoints', () => {
 	test('social cards carry X-Robots-Tag: noindex', async ({ request }) => {
 		const response = await request.get('/social-card/trading-strategy');
 		expect(response.status()).toBe(200);
+		expect(response.headers()['x-robots-tag']).toBe('noindex');
+	});
+
+	test('a missing metadata logo redirects to the site card without caching the redirect', async ({ request }) => {
+		const response = await request.get('/social-card/logo/protocol/unknown.png', { maxRedirects: 0 });
+		expect(response.status()).toBe(302);
+		expect(response.headers()['location']).toBe('/social-card/trading-strategy.png');
+		expect(response.headers()['cache-control']).toBe('no-store');
 		expect(response.headers()['x-robots-tag']).toBe('noindex');
 	});
 

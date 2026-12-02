@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { getBlockchainSocialLogoUrl, selectSocialCardImage, TRADING_STRATEGY_SOCIAL_IMAGE_PATH } from './helpers';
+import {
+	getBlockchainSocialLogoUrl,
+	getMetadataSocialCardImageUrl,
+	selectSocialCardImage,
+	TRADING_STRATEGY_SOCIAL_IMAGE_PATH
+} from './helpers';
 
 describe('selectSocialCardImage', () => {
 	test('uses contextual logos in priority order before the site fallback', () => {
@@ -32,4 +37,13 @@ describe('getBlockchainSocialLogoUrl', () => {
 		expect(getBlockchainSocialLogoUrl('ethereum')).toBe('/social-card/blockchain/ethereum.png');
 		expect(getBlockchainSocialLogoUrl('not-a-blockchain')).toBeUndefined();
 	});
+});
+
+test('returns a metadata logo card URL only when the logo and route slug are available', () => {
+	const logos = { light: 'https://example.com/logo.png' };
+	expect(getMetadataSocialCardImageUrl('protocol', { slug: 'derive', logos })).toBe(
+		'/social-card/logo/protocol/derive.png'
+	);
+	expect(getMetadataSocialCardImageUrl('protocol', { slug: 'not.a-slug', logos })).toBeUndefined();
+	expect(getMetadataSocialCardImageUrl('protocol', { slug: 'derive', logos: { light: null } })).toBeUndefined();
 });
