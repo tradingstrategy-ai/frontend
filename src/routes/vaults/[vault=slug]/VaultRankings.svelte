@@ -100,28 +100,29 @@ Shows one-month vault return rankings or a zero-return message alongside linked 
 		--metadata-label-font: var(--f-ui-md-medium);
 
 		display: grid;
-		gap: 0.75rem;
+		gap: var(--space-md);
 		font: var(--metadata-font);
 
-		@media (--viewport-md-up) {
+		@media (--viewport-lg-up) {
 			grid-template-columns: auto minmax(0, 1fr);
-			gap: 1.5rem;
+			gap: var(--space-lg);
 
 			&.has-rankings .strategies {
-				padding-left: 1.5rem;
-				border-left: 1px solid var(--c-box-4);
+				padding-inline-start: var(--space-lg);
+				border-inline-start: 1px solid var(--c-box-4);
 			}
 		}
 
 		@media (--viewport-sm-down) {
 			--metadata-font: var(--f-ui-sm-roman);
 			--metadata-label-font: var(--f-ui-sm-medium);
-			gap: 0.5rem;
 		}
 
 		.metadata-group {
 			display: grid;
-			gap: 0.375rem;
+			align-content: start;
+			gap: var(--space-xs);
+			overflow-wrap: anywhere;
 		}
 
 		.metadata-label {
@@ -144,6 +145,7 @@ Shows one-month vault return rankings or a zero-return message alongside linked 
 
 		li {
 			display: flex;
+			align-items: center;
 			gap: 0.5ex;
 			color: var(--c-text-extra-light);
 		}
@@ -155,7 +157,8 @@ Shows one-month vault return rankings or a zero-return message alongside linked 
 		}
 
 		a {
-			border-bottom: 1px solid currentColor;
+			text-decoration: underline;
+			text-underline-offset: 0.2em;
 
 			&:hover {
 				color: var(--c-text-light);
@@ -167,7 +170,6 @@ Shows one-month vault return rankings or a zero-return message alongside linked 
 
 			li {
 				display: block;
-				white-space: nowrap;
 
 				&:not(:last-child)::after {
 					content: ',';

@@ -106,7 +106,7 @@ Vault detail page with performance, protocol, private-deposit, and third-party r
 
 	<VaultPageHeader {vault} />
 
-	<Section padding="md" --section-gap="var(--gap)">
+	<Section class="vault-content" padding="md" --section-gap="var(--gap)">
 		{#if hasNotifications}
 			<div class="notification-stack">
 				{#if isTokenisedFund && (operationWarning || isPrivate)}
@@ -250,6 +250,11 @@ Vault detail page with performance, protocol, private-deposit, and third-party r
 
 <style>
 	.vault-details {
+		:global(.vault-content) {
+			grid-template-columns: minmax(0, 1fr);
+			padding-block-start: var(--gap);
+		}
+
 		:global(:is(.desktop, .mobile)) {
 			display: contents;
 		}
