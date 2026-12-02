@@ -421,6 +421,14 @@ Exchange account strategies (GMX, Derive, Lighter) also show the exchange's own 
 disc, without the strategy concept badge. Add one whenever a new exchange protocol is added to
 `src/lib/trade-executor/helpers/exchange-account.ts`.
 
+## Social card logos
+
+Logo-based social cards use a server-rendered 1200 × 630 PNG with a black canvas.
+The logo keeps its aspect ratio and is centred with at least 15% padding on each
+edge. Protocol, curator and stablecoin cards use logos from their respective metadata.
+Protocol and curator cards prefer the dark-mode logo when it is available.
+Very dark transparent marks are lightened to stay visible on black.
+
 ## Notes
 
 - `typography.css` contains deprecated aliases but still provides actively used tokens.

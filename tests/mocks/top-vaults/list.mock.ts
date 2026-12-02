@@ -706,6 +706,7 @@ const curators = {
 	'steakhouse-financial': {
 		slug: 'steakhouse-financial',
 		name: 'Steakhouse Financial',
+		short_description: 'Steakhouse Financial curates on-chain credit markets.',
 		website: 'https://example.com/steakhouse',
 		twitter: 'https://x.com/steakhouse',
 		linkedin: null,

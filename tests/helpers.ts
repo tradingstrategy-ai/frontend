@@ -1,5 +1,6 @@
 import { loadEnv } from 'vite';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
 /**
@@ -26,6 +27,12 @@ export function webServerConfig(mode: string) {
 	// server from an empty test-mode cache so mocked data is what the tests see.
 	if (env.TS_PRIVATE_STRATEGIES_CACHE_DIR) {
 		rmSync(resolve(process.cwd(), env.TS_PRIVATE_STRATEGIES_CACHE_DIR), { recursive: true, force: true });
+	}
+
+	if (mode === 'test' && !env.TS_PRIVATE_SOCIAL_CARD_CACHE_DIR) {
+		const directory = mkdtempSync(resolve(tmpdir(), 'frontend-test-social-cards-'));
+		env.TS_PRIVATE_SOCIAL_CARD_CACHE_DIR = directory;
+		process.once('exit', () => rmSync(directory, { recursive: true, force: true }));
 	}
 
 	return {

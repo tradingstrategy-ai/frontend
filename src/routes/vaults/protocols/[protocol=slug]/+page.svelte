@@ -13,6 +13,7 @@ Vault listing and overview for one protocol.
 	import XerberusRisk from '$lib/top-vaults/XerberusRisk.svelte';
 	import { JsonLd } from 'svelte-meta-tags';
 	import MetaTags from '$lib/social-card/SocialCardMetaTags.svelte';
+	import { getMetadataSocialCardImageUrl } from '$lib/social-card/helpers';
 	import VaultGroupMiniChart from '../../VaultGroupMiniChart.svelte';
 	import { getHubDescription, getItemListElements, getHubTitleParts } from '$lib/top-vaults/hub-seo';
 
@@ -50,6 +51,8 @@ Vault listing and overview for one protocol.
 				})
 	);
 	let pageUrl = $derived(new URL(page.url.pathname, page.url.origin).href);
+	let socialDescription = $derived(protocolMetadata?.short_description.trim() || description);
+	let socialImageUrl = $derived(getMetadataSocialCardImageUrl('protocol', protocolMetadata));
 	let logoUrl = $derived.by(() => {
 		const logoPath = protocolMetadata?.logos.light
 			? getVaultProtocolLogoUrl(protocolMetadata.slug, { format: 'original' })
@@ -102,20 +105,19 @@ Vault listing and overview for one protocol.
 <MetaTags
 	{titleParts}
 	{description}
-	image={logoUrl}
-	imageAlt={`${protocolName} logo`}
+	image={socialImageUrl}
+	imageAlt={socialImageUrl ? `${protocolName} logo` : undefined}
 	openGraph={{
 		siteName: 'Trading Strategy',
 		url: pageUrl,
 		title: heroTitle,
-		description,
+		description: socialDescription,
 		type: 'website'
 	}}
 	twitter={{
 		site: '@TradingProtocol',
-		cardType: logoUrl ? 'summary_large_image' : 'summary',
 		title: heroTitle,
-		description
+		description: socialDescription
 	}}
 />
 

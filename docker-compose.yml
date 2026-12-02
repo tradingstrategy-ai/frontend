@@ -60,6 +60,7 @@ services:
       - TS_PRIVATE_MAILERLITE_GROUPS
       - TS_PRIVATE_TURNSTILE_SECRET_KEY
       - TS_PRIVATE_STRATEGIES_CACHE_DIR=/app/cache/strategies
+      - TS_PRIVATE_SOCIAL_CARD_CACHE_DIR=/app/cache/social-cards
       # Required for node adapter; see:
       # https://svelte.dev/docs/kit/adapter-node#Environment-variables-ORIGIN-PROTOCOL_HEADER-HOST_HEADER-and-PORT_HEADER
       - FRONTEND_PROTOCOL_HEADER

@@ -78,6 +78,9 @@ server uses its own directory (`.cache/strategies-test`, set in `.env.test`) and
 real data cannot leak into the mocked suite — that was the cause of the strategy listing tests
 failing locally while passing in CI.
 
+The test server also uses a temporary directory for the rendered social card
+file cache so the cards use the current mock logos.
+
 #### Search-snippet coverage
 
 `tests/integration/head-meta.test.ts` is the contract for what the indexable templates put in their

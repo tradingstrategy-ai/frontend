@@ -1,64 +1,52 @@
-import { EDGE_CACHE_DEFAULT_CONTROL } from '$lib/helpers/edge-cache';
 import sharp from 'sharp';
 
 export const SOCIAL_CARD_WIDTH = 1200;
 export const SOCIAL_CARD_HEIGHT = 630;
-const SOCIAL_CARD_BACKGROUND = '#172554';
+const SOCIAL_CARD_BACKGROUND = '#000000';
+const PADDING_RATIO = 0.15;
 const DARK_SVG_COLOURS = /#(?:0B0B14|0A0A0A|121212|000000|000)(?![\da-f])/gi;
 const SOCIAL_CARD_LOGO_COLOUR = '#d5deea';
+const DARK_LOGO_CHANNEL_MAX = 64;
 
-interface SocialCardLogoSize {
-	width: number;
-	height: number;
+/** Lighten dark transparent artwork without modifying its alpha channel. */
+async function lightenDarkLogo(image: Buffer): Promise<Buffer> {
+	const logo = sharp(image);
+	const { channels, isOpaque } = await logo.stats();
+	if (!isOpaque && channels.slice(0, 3).every(({ max }) => max <= DARK_LOGO_CHANNEL_MAX)) {
+		return logo.negate({ alpha: false }).png().toBuffer();
+	}
+	return image;
 }
 
 /**
- * Make dark monochrome marks readable on the shared navy card background.
+ * Centre a transparent logo on a black preview canvas with 15% padding on each edge.
  *
- * @param logo SVG logo source
+ * @param logo Bundled SVG source or downloaded image bytes
  */
-function makeLogoVisibleOnDarkBackground(logo: string): string {
-	return logo.replaceAll(DARK_SVG_COLOURS, SOCIAL_CARD_LOGO_COLOUR);
-}
-
-/**
- * Render an SVG logo centred on a social-preview PNG canvas.
- *
- * @param logo SVG logo source
- * @param size Maximum rendered logo dimensions
- */
-export async function renderSocialCard(logo: string, size: SocialCardLogoSize): Promise<Buffer> {
-	const resizedLogo = await sharp(Buffer.from(makeLogoVisibleOnDarkBackground(logo)), { density: 288 })
-		.resize({ ...size, fit: 'inside' })
+export async function renderSocialCard(logo: string | Buffer): Promise<Buffer> {
+	// Lighten dark fills in bundled monochrome marks so they remain visible against black.
+	const source =
+		typeof logo === 'string' ? Buffer.from(logo.replaceAll(DARK_SVG_COLOURS, SOCIAL_CARD_LOGO_COLOUR)) : logo;
+	const resizedLogo = await sharp(source, { density: 288 })
+		.resize({
+			width: SOCIAL_CARD_WIDTH - 2 * Math.ceil(SOCIAL_CARD_WIDTH * PADDING_RATIO),
+			height: SOCIAL_CARD_HEIGHT - 2 * Math.ceil(SOCIAL_CARD_HEIGHT * PADDING_RATIO),
+			fit: 'inside'
+		})
+		.toColourspace('srgb')
 		.png()
 		.toBuffer();
+	const visibleLogo = typeof logo === 'string' ? resizedLogo : await lightenDarkLogo(resizedLogo);
 
 	return sharp({
 		create: {
 			width: SOCIAL_CARD_WIDTH,
 			height: SOCIAL_CARD_HEIGHT,
-			channels: 4,
+			channels: 3,
 			background: SOCIAL_CARD_BACKGROUND
 		}
 	})
-		.composite([{ input: resizedLogo, gravity: 'centre' }])
+		.composite([{ input: visibleLogo, gravity: 'centre' }])
 		.png()
 		.toBuffer();
-}
-
-/**
- * Create the common response for generated social-card images.
- *
- * @param image Rendered PNG content
- */
-export function socialCardResponse(image: Buffer): Response {
-	return new Response(new Uint8Array(image), {
-		headers: {
-			// The URLs are keyed by name, not content, so a changed logo must show up within a day
-			'cache-control': EDGE_CACHE_DEFAULT_CONTROL,
-			'content-type': 'image/png',
-			'content-length': String(image.byteLength),
-			'x-content-type-options': 'nosniff'
-		}
-	});
 }

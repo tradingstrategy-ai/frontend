@@ -14,11 +14,10 @@ structured data for a vault detail page.
 	import type { Chain } from '$lib/helpers/chain';
 	import {
 		getBlockchainSocialLogoUrl,
-		getCuratorSocialLogoUrl,
+		getMetadataSocialCardImageUrl,
 		getVaultSocialCardImageUrl,
 		selectSocialCardImage
 	} from '$lib/social-card/helpers';
-	import { getStablecoinLogoUrl } from '$lib/stablecoin-metadata/helpers';
 	import type { StablecoinMetadata } from '$lib/stablecoin-metadata/schemas';
 	import { getVaultCurrentTvlUsd, getVaultPeakTvlUsd, getVaultProtocolDisplayName } from '$lib/top-vaults/helpers';
 	import { getGeneratedVaultDescription, getVaultTitleParts } from '$lib/top-vaults/vault-seo';
@@ -52,18 +51,12 @@ structured data for a vault detail page.
 			: protocolMetadata?.logos.dark;
 		return logoPath ? new URL(logoPath, page.url.origin).href : undefined;
 	});
-	let stablecoinLogoUrl = $derived.by(() => {
-		const logoPath = stablecoinMetadata?.logos.light
-			? getStablecoinLogoUrl(stablecoinMetadata.slug, { format: 'original' })
-			: undefined;
-		return logoPath ? new URL(logoPath, page.url.origin).href : undefined;
-	});
 	let fallbackImageUrl = $derived(
 		selectSocialCardImage({
-			curatorLogoUrl: getCuratorSocialLogoUrl(curatorMetadata),
-			protocolLogoUrl,
+			curatorLogoUrl: getMetadataSocialCardImageUrl('curator', curatorMetadata),
+			protocolLogoUrl: getMetadataSocialCardImageUrl('protocol', protocolMetadata),
 			blockchainLogoUrl: getBlockchainSocialLogoUrl(chain.slug),
-			stablecoinLogoUrl
+			stablecoinLogoUrl: getMetadataSocialCardImageUrl('stablecoin', stablecoinMetadata)
 		})
 	);
 	let imageUrl = $derived(getVaultSocialCardImageUrl(vault, fallbackImageUrl));

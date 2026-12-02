@@ -38,30 +38,42 @@ async function getImageDimensions(page: Page, src: string) {
 	);
 }
 
-async function imageHasCardContent(page: Page, src: string) {
-	return page.evaluate(
+async function expectLogoOnBlackCard(page: Page, url: RegExp) {
+	await expectSocialCardImage(page, url);
+	const src = (await page.locator('meta[property="og:image"]').getAttribute('content'))!;
+	const card = await page.evaluate(
 		(imageSrc) =>
-			new Promise<boolean>((resolve, reject) => {
+			new Promise<{ width: number; height: number; hasLogo: boolean; hasBlackPadding: boolean }>((resolve, reject) => {
 				const image = new Image();
 				image.onload = () => {
 					const canvas = document.createElement('canvas');
-					canvas.width = image.naturalWidth;
-					canvas.height = image.naturalHeight;
+					const width = (canvas.width = image.naturalWidth);
+					const height = (canvas.height = image.naturalHeight);
 					const context = canvas.getContext('2d');
 					if (!context) return reject(new Error('Could not create social-card canvas'));
 					context.drawImage(image, 0, 0);
-					const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-					for (let index = 0; index < pixels.length; index += 4) {
-						const [red, green, blue] = [pixels[index], pixels[index + 1], pixels[index + 2]];
-						if (Math.max(Math.abs(red - 23), Math.abs(green - 37), Math.abs(blue - 84)) > 8) return resolve(true);
+					const pixels = context.getImageData(0, 0, width, height).data;
+					const padX = Math.ceil(width * 0.15);
+					const padY = Math.ceil(height * 0.15);
+					let hasLogo = false;
+					let hasBlackPadding = true;
+					for (let y = 0; y < height; y++) {
+						for (let x = 0; x < width; x++) {
+							const index = (y * width + x) * 4;
+							const isBlack = pixels[index] === 0 && pixels[index + 1] === 0 && pixels[index + 2] === 0;
+							const inPadding = x < padX || x >= width - padX || y < padY || y >= height - padY;
+							if (inPadding && (!isBlack || pixels[index + 3] !== 255)) hasBlackPadding = false;
+							if (!inPadding && !isBlack) hasLogo = true;
+						}
 					}
-					resolve(false);
+					resolve({ width, height, hasLogo, hasBlackPadding });
 				};
 				image.onerror = () => reject(new Error(`Could not decode social card image: ${imageSrc}`));
 				image.src = imageSrc;
 			}),
 		src
 	);
+	expect(card).toEqual({ width: 1200, height: 630, hasLogo: true, hasBlackPadding: true });
 }
 
 /** Every page must carry the same site-wide Open Graph and Twitter card scaffolding. */
@@ -84,14 +96,10 @@ test.describe('vault social meta tags', () => {
 		await page.goto('/vaults');
 
 		await expectSiteSocialTags(page);
-		await expectSocialCardImage(page, /\/social-card\/trading-strategy\.png$/);
+		await expectLogoOnBlackCard(page, /\/social-card\/trading-strategy\.png$/);
 		await expect(page.locator('meta[property="og:image:type"]')).toHaveAttribute('content', 'image/png');
 		await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content', '1200');
 		await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '630');
-		const src = await page.locator('meta[property="og:image"]').getAttribute('content');
-
-		expect(await getImageDimensions(page, src!)).toEqual({ width: 1200, height: 630 });
-		expect(await imageHasCardContent(page, src!)).toBe(true);
 	});
 
 	// the same generated card as `/vaults`, so only the tags and image URL are checked here
@@ -116,7 +124,7 @@ test.describe('vault social meta tags', () => {
 			await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'Trading Strategy');
 			await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
 			await expect(page.locator('meta[name="twitter:site"]')).toHaveAttribute('content', '@TradingProtocol');
-			await expectSocialCardImage(page, stablecoinLogoUrlPattern);
+			await expectLogoOnBlackCard(page, /\/social-card\/logo\/stablecoin\/usdc\.png$/);
 
 			const jsonLd = page.locator('script[type="application/ld+json"]');
 			const content = await jsonLd.textContent();
@@ -218,17 +226,22 @@ test.describe('vault social meta tags', () => {
 			expect(response.headers()['content-type']).toMatch(/^image\/png/);
 		});
 
-		test('uses a curator logo on a curator listing', async ({ page }) => {
-			await page.goto('/vaults/curators/steakhouse-financial');
+		for (const { kind, slug, description } of [
+			{
+				kind: 'curator',
+				slug: 'steakhouse-financial',
+				description: 'Steakhouse Financial curates on-chain credit markets.'
+			},
+			{ kind: 'protocol', slug: 'yearn', description: 'Automated yield-generating vaults.' }
+		]) {
+			test(`uses the ${kind} logo and short description on its listing`, async ({ page }) => {
+				await page.goto(`/vaults/${kind}s/${slug}`);
 
-			await expectSocialCardImage(page, /\/api\/curators\/steakhouse-financial\/light\.png$/);
-		});
-
-		test('uses a protocol logo on a protocol listing', async ({ page }) => {
-			await page.goto('/vaults/protocols/yearn');
-
-			await expectSocialCardImage(page, /\/metadata-logo\/protocol\/yearn\.bin\?format=original$/);
-		});
+				await expectLogoOnBlackCard(page, new RegExp(`/social-card/logo/${kind}/${slug}\\.png$`));
+				await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', description);
+				await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute('content', description);
+			});
+		}
 
 		test('uses a blockchain logo on a blockchain listing', async ({ page }) => {
 			await page.goto('/vaults/chains/ethereum');
@@ -241,10 +254,7 @@ test.describe('vault social meta tags', () => {
 
 		test('renders dark blockchain logos with visible card content', async ({ page }) => {
 			await page.goto('/vaults/chains/megaeth');
-			await expectSocialCardImage(page, /\/social-card\/blockchain\/megaeth\.png$/);
-			const src = await page.locator('meta[property="og:image"]').getAttribute('content');
-
-			expect(await imageHasCardContent(page, src!)).toBe(true);
+			await expectLogoOnBlackCard(page, /\/social-card\/blockchain\/megaeth\.png$/);
 		});
 	});
 });

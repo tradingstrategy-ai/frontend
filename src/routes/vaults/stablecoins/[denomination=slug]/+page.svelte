@@ -11,6 +11,7 @@ Vault listing and overview for one stablecoin denomination.
 	import TopVaultsPage from '$lib/top-vaults/TopVaultsPage.svelte';
 	import { JsonLd } from 'svelte-meta-tags';
 	import MetaTags from '$lib/social-card/SocialCardMetaTags.svelte';
+	import { getMetadataSocialCardImageUrl } from '$lib/social-card/helpers';
 	import VaultGroupMiniChart from '../../VaultGroupMiniChart.svelte';
 	import VaultGroupDescription from '../../VaultGroupDescription.svelte';
 	import { getHubDescription, getItemListElements, getHubTitleParts } from '$lib/top-vaults/hub-seo';
@@ -39,6 +40,7 @@ Vault listing and overview for one stablecoin denomination.
 		})
 	);
 	let pageUrl = $derived(new URL(page.url.pathname, page.url.origin).href);
+	let socialImageUrl = $derived(getMetadataSocialCardImageUrl('stablecoin', stablecoinMetadata));
 	let logoUrl = $derived.by(() => {
 		const logoPath = stablecoinMetadata?.logos.light
 			? getStablecoinLogoUrl(stablecoinMetadata.slug, { format: 'original' })
@@ -52,8 +54,8 @@ Vault listing and overview for one stablecoin denomination.
 <MetaTags
 	{titleParts}
 	{description}
-	image={logoUrl}
-	imageAlt={`${denominationName} logo`}
+	image={socialImageUrl}
+	imageAlt={socialImageUrl ? `${denominationName} logo` : undefined}
 	openGraph={{
 		siteName: 'Trading Strategy',
 		url: pageUrl,
@@ -63,7 +65,6 @@ Vault listing and overview for one stablecoin denomination.
 	}}
 	twitter={{
 		site: '@TradingProtocol',
-		cardType: logoUrl ? 'summary_large_image' : 'summary',
 		title: heading,
 		description
 	}}

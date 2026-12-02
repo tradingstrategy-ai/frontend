@@ -85,7 +85,7 @@ preview image for Twitter/X, Facebook, LinkedIn, Telegram and other Open Graph c
 		imageAlt ?? suppliedOpenGraphImage?.alt ?? twitter?.imageAlt ?? plainTitle ?? SITE_NAME
 	);
 	let isGeneratedSocialCard = $derived(
-		/^\/social-card\/(trading-strategy|blockchain)(?:\/|\.png$|$)/.test(new URL(selectedImageUrl).pathname)
+		/^\/social-card\/(trading-strategy|blockchain|logo)(?:\/|\.png$|$)/.test(new URL(selectedImageUrl).pathname)
 	);
 	let openGraphImage = $derived({
 		...suppliedOpenGraphImage,

@@ -3,7 +3,8 @@ import { z } from 'zod';
 
 const logosSchema = z.object({
 	light: z.url().nullable(),
-	dark: z.url().nullable()
+	dark: z.url().nullable(),
+	generic: z.url().nullish()
 });
 
 const linksSchema = z.object({
