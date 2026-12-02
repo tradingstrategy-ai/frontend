@@ -80,7 +80,6 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 	let chartInstance = $state<ReturnType<EChartsStatic['init']> | null>(null);
 	let echartsApi = $state<EChartsStatic | null>(null);
 	let resizeObserver = $state<ResizeObserver | null>(null);
-	let runtimeReady = $state(false);
 	let chartError = $state<string | null>(null);
 
 	const maxTooltipSeries = 10;
@@ -140,22 +139,15 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 	);
 	let latestSelectedTvl = $derived(visibleHistorySeries.reduce((sum, item) => sum + (item.values.at(-1) ?? 0), 0));
 
-	function formatWeekLabel(value: string) {
-		const date = new Date(`${value}T00:00:00Z`);
+	function createWeekFormatter() {
 		const first = visibleWeeks[0];
 		const last = visibleWeeks.at(-1);
 		const shortHistory = first && last && Date.parse(last) - Date.parse(first) < 365 * 24 * 60 * 60 * 1000;
-		if (historyRange !== 'all' || shortHistory) {
-			return new Intl.DateTimeFormat('en-GB', {
-				day: 'numeric',
-				month: 'short'
-			}).format(date);
-		}
-
-		return new Intl.DateTimeFormat('en-GB', {
-			month: 'short',
-			year: 'numeric'
-		}).format(date);
+		const formatter = new Intl.DateTimeFormat(
+			'en-GB',
+			historyRange !== 'all' || shortHistory ? { day: 'numeric', month: 'short' } : { month: 'short', year: 'numeric' }
+		);
+		return (value: string) => formatter.format(new Date(`${value}T00:00:00Z`));
 	}
 
 	function formatObservationDate(value: string) {
@@ -392,8 +384,8 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 		return [left, top];
 	}
 
-	async function renderChart() {
-		if (!chartContainer || !echartsApi) return;
+	function renderChart() {
+		if (!chartContainer || !echartsApi || dataLoading || error) return;
 
 		if (!data || visibleHistorySeries.length === 0 || visibleWeeks.length === 0) {
 			chartError = 'No historical vault TVL data available.';
@@ -411,9 +403,12 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 		const textColour = getComputedStyle(chartContainer).color;
 		const borderColour = withAlpha(textColour, 0.4);
 		lastViewportMode = viewportMode;
-		const weekTotals = visibleWeeks.map((_, weekIndex) =>
-			visibleHistorySeries.reduce((sum, item) => sum + (item.values[weekIndex] ?? 0), 0)
-		);
+		const weekTotals =
+			chartMode === 'market-share'
+				? visibleWeeks.map((_, weekIndex) =>
+						visibleHistorySeries.reduce((sum, item) => sum + (item.values[weekIndex] ?? 0), 0)
+					)
+				: null;
 		const series = visibleHistorySeries.map((item, index) => {
 			const seriesIndex = data.series.findIndex((series) => series.key === item.key);
 			const colour = getSeriesColour(seriesIndex >= 0 ? seriesIndex : index);
@@ -440,15 +435,13 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 				emphasis: {
 					focus: 'series'
 				},
-				data: item.values.map((tvl, weekIndex): HistoricalTvlChartDataPoint => {
-					const total = weekTotals[weekIndex] ?? 0;
-					const share = total > 0 ? (tvl / total) * 100 : 0;
-					return {
-						value: chartMode === 'market-share' ? share : tvl,
-						tvl,
-						share
-					};
-				})
+				data: weekTotals
+					? item.values.map((tvl, weekIndex): HistoricalTvlChartDataPoint => {
+							const total = weekTotals[weekIndex] ?? 0;
+							const share = total > 0 ? (tvl / total) * 100 : 0;
+							return { value: share, tvl, share };
+						})
+					: item.values
 			};
 		});
 
@@ -503,7 +496,7 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 					fontWeight: 600,
 					showMinLabel: !isMobile,
 					hideOverlap: true,
-					formatter: (value: string) => formatWeekLabel(value)
+					formatter: createWeekFormatter()
 				},
 				splitLine: { show: false }
 			},
@@ -547,12 +540,12 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 		const handleWindowResize = () => {
 			chartInstance?.resize();
 			if (getViewportMode() !== lastViewportMode) {
-				void renderChart();
+				renderChart();
 			}
 		};
 		window.addEventListener('resize', handleWindowResize);
 		const themeObserver = new MutationObserver(() => {
-			if (runtimeReady) void renderChart();
+			renderChart();
 		});
 		themeObserver.observe(document.documentElement, {
 			attributes: true,
@@ -561,14 +554,8 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 
 		(async () => {
 			try {
-				echartsApi = await loadECharts();
-				if (disposed) return;
-
-				runtimeReady = true;
-				await tick();
-				if (disposed) return;
-
-				await renderChart();
+				const api = await loadECharts();
+				if (!disposed) echartsApi = api;
 			} catch (loadError) {
 				if (disposed) return;
 				chartError = loadError instanceof Error ? loadError.message : 'Failed to initialise chart.';
@@ -589,12 +576,16 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 		error;
 		urlState;
 		seriesColours;
-		if (!runtimeReady || !echartsApi || !chartContainer || dataLoading || error) return;
+		if (!echartsApi || !chartContainer || dataLoading || error) return;
 
 		let cancelled = false;
-		void tick().then(async () => {
+		void tick().then(() => {
 			if (cancelled) return;
-			await renderChart();
+			try {
+				renderChart();
+			} catch (renderError) {
+				chartError = renderError instanceof Error ? renderError.message : 'Failed to initialise chart.';
+			}
 		});
 
 		return () => {
@@ -604,7 +595,7 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 </script>
 
 <div class="historical-tvl-group-chart standalone-historical-tvl-shell" data-testid="vault-scatter-plot">
-	{#if data && !dataLoading && !effectiveError && hasSeries}
+	{#if data && !chartError && hasSeries}
 		<div class="chart-controls">
 			<div class="chart-control-group">
 				<span class="chart-control-label">Chart mode</span>

@@ -100,10 +100,18 @@ Current cached chart-data endpoints include:
 
 These endpoints cache their derived JSON in memory and may serve Brotli-compressed responses.
 
-The historical TVL endpoints share concurrent requests for the same chart build, including
-after cache expiry. Failed builds are cleared so the next request can recover. Their pages
-retry transient network failures and HTTP 500/502/503/504 responses up to three times,
-and cancel pending requests and retry delays when navigating away.
+Concurrent requests for the same historical TVL chart share one build. The cache
+serves its last successful response during refresh and retries failed builds
+after a backoff. The pages make up to three attempts on transient network failures
+and HTTP 500/502/503/504 responses. Pending requests and retry delays are cancelled
+when leaving the page or switching to a different payload.
+
+The chain, stablecoin, protocol and asset type charts request
+`chart-data.bin?resolution=weekly` for All-time, skipping the daily parquet query
+on a cold cache. The 1y and 3m views request the combined weekly and daily payload
+and reuse it when switching between those ranges. For each chart, both responses
+share one warm cache for the weekly aggregation. The endpoint without a
+`resolution` parameter continues to return the combined payload.
 
 The five migrated Plotly/cumulative pages have purpose-built route-local endpoints:
 

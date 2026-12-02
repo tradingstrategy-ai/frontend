@@ -2,13 +2,11 @@
 Historical TVL split between tokenised funds and all other vaults.
 -->
 <script lang="ts">
-	import { chartDataUrl } from '$lib/helpers/edge-cache';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { JsonLd } from 'svelte-meta-tags';
 	import MetaTags from '$lib/social-card/SocialCardMetaTags.svelte';
-	import { onMount } from 'svelte';
-	import { fetchHistoricalTvl } from '$lib/echarts/fetch-historical-tvl';
+	import { loadHistoricalTvlChart } from '$lib/echarts/load-historical-tvl-chart.svelte';
 	import Alert from '$lib/components/Alert.svelte';
 	import HeroBanner from '$lib/components/HeroBanner.svelte';
 	import Section from '$lib/components/Section.svelte';
@@ -19,14 +17,14 @@ Historical TVL split between tokenised funds and all other vaults.
 	import VaultListingsSelector from '$lib/top-vaults/VaultListingsSelector.svelte';
 	import HistoricalTvlGroupChart from '$lib/echarts/HistoricalTvlGroupChart.svelte';
 
-	let chartData = $state<HistoricalTvlByAssetTypePayload | null>(null);
-	let chartLoading = $state(true);
-	let chartError = $state<string | null>(null);
-
 	const title = 'Tokenised funds vs. vaults TVL';
 	const description =
 		'Compare historical TVL in tokenised funds and all other vaults, including their share of total TVL over time.';
 	const chartDataVersion = 'usd-current-snapshot-v3';
+	const chart = loadHistoricalTvlChart<HistoricalTvlByAssetTypePayload>(
+		resolve(`/vaults/historical-tvl-asset-type/chart-data?v=${chartDataVersion}`)
+	);
+	let chartData = $derived(chart.data);
 	const assetTypeColours = [protocolPalette[0], protocolPalette[3]];
 	let pageUrl = $derived(new URL(page.url.pathname, page.url.origin).href);
 	const compactUsd = new Intl.NumberFormat('en-US', {
@@ -50,34 +48,6 @@ Historical TVL split between tokenised funds and all other vaults.
 				}).format(new Date(chartData.current.asOf))
 			: ''
 	);
-
-	onMount(() => {
-		let cancelled = false;
-		const controller = new AbortController();
-
-		(async () => {
-			try {
-				chartLoading = true;
-				chartError = null;
-
-				const payload = await fetchHistoricalTvl<HistoricalTvlByAssetTypePayload>(
-					chartDataUrl(resolve(`/vaults/historical-tvl-asset-type/chart-data?v=${chartDataVersion}`)),
-					controller.signal
-				);
-				if (!cancelled) chartData = payload;
-			} catch (loadError) {
-				if (cancelled) return;
-				chartError = loadError instanceof Error ? loadError.message : 'Failed to load chart data.';
-			} finally {
-				if (!cancelled) chartLoading = false;
-			}
-		})();
-
-		return () => {
-			cancelled = true;
-			controller.abort();
-		};
-	});
 </script>
 
 <MetaTags
@@ -152,8 +122,8 @@ Historical TVL split between tokenised funds and all other vaults.
 		<div class="chart-content">
 			<HistoricalTvlGroupChart
 				data={chartData}
-				dataLoading={chartLoading}
-				error={chartError}
+				dataLoading={chart.loading}
+				error={chart.error}
 				searchParamKey="types"
 				selectorLabel="Asset type"
 				selectorLabelPlural="asset types"

@@ -13,6 +13,11 @@ test('historical asset type payload splits the full TVL into two categories', as
 	expect(payload.current.series.map((series) => series.key)).toEqual(['tokenised-funds', 'vaults']);
 	expect(payload.current.totalTvl).toBe(payload.current.series.reduce((total, series) => total + series.tvl, 0));
 	expect(Number.isNaN(Date.parse(payload.current.asOf))).toBe(false);
+	const weeklyResponse = await request.get('/vaults/historical-tvl-asset-type/chart-data.bin?resolution=weekly');
+	expect(weeklyResponse.ok()).toBe(true);
+	const weeklyPayload = (await weeklyResponse.json()) as HistoricalTvlByAssetTypePayload;
+	expect(weeklyPayload.current).toEqual(payload.current);
+	expect(weeklyPayload).not.toHaveProperty('daily');
 	const chainResponse = await request.get('/vaults/historical-tvl-chain/chart-data');
 	expect(chainResponse.status()).toBe(200);
 	const chainPayload = (await chainResponse.json()) as HistoricalTvlPayload;
@@ -37,6 +42,13 @@ test('historical asset type payload splits the full TVL into two categories', as
 });
 
 test('renders the fund and vault chart with navigation and share/history controls', async ({ page }) => {
+	const requests: Array<string | null> = [];
+	page.on('request', (request) => {
+		const url = new URL(request.url());
+		if (url.pathname === '/vaults/historical-tvl-asset-type/chart-data.bin') {
+			requests.push(url.searchParams.get('resolution'));
+		}
+	});
 	await page.goto('/vaults/historical-tvl-asset-type');
 	await expect(page.locator('h1')).toHaveText('Tokenised funds vs. vaults TVL');
 	await waitForHydration(page);
@@ -45,6 +57,7 @@ test('renders the fund and vault chart with navigation and share/history control
 	await expect(chart.locator('.group-chip')).toHaveText(['Tokenised funds', 'Vaults']);
 	await expect(page.getByTestId('asset-type-current-tvl')).toContainText('Latest reported TVL');
 	await expect(chart.locator('.chart-summary')).toContainText('weekly average');
+	expect(requests).toEqual(['weekly']);
 	await expect(chart.locator('.chart-summary')).not.toContainText('Today');
 	const selector = page.locator('.scatter-plot-selector');
 	await expect(selector.locator('a')).toHaveCount(vaultChartLinks.length);
@@ -54,6 +67,8 @@ test('renders the fund and vault chart with navigation and share/history control
 	await expect(page).toHaveURL(/chart=market-share/);
 	await chart.locator('label', { hasText: '3m' }).click();
 	await expect(page).toHaveURL(/history=3m/);
+	await expect(chart.locator('.chart-summary')).toContainText('As of');
+	expect(requests).toEqual(['weekly', null]);
 	await page.reload();
 	await expect(chart.locator('input[value="market-share"]')).toBeChecked();
 	await expect(chart.locator('input[value="3m"]')).toBeChecked();

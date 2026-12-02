@@ -39,11 +39,10 @@ test.describe('historical vault TVL by stablecoin chart data endpoint', () => {
 });
 
 test.describe('historical vault TVL by stablecoin page', () => {
-	test.beforeEach(async ({ page }) => {
-		await page.goto('/vaults/historical-tvl-stablecoin');
-	});
-
 	test('renders the ECharts chart canvas', async ({ page }) => {
+		const dataRequest = page.waitForRequest('**/vaults/historical-tvl-stablecoin/chart-data.bin?*');
+		await page.goto('/vaults/historical-tvl-stablecoin');
+		expect(new URL((await dataRequest).url()).searchParams.get('resolution')).toBe('weekly');
 		const plotWrapper = page.getByTestId('vault-scatter-plot');
 		await expect(plotWrapper).toBeVisible();
 		await expect(plotWrapper.locator('.chart-canvas canvas')).toBeVisible({ timeout: 15000 });
