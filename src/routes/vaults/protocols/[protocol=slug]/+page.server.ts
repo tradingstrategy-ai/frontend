@@ -10,7 +10,6 @@ import {
 	UNKNOWN_VAULT_PROTOCOL_DISPLAY_NAME,
 	UNKNOWN_VAULT_PROTOCOL_SLUG
 } from '$lib/top-vaults/helpers.js';
-import { getXerberusProtocolAssessment } from '$lib/server/top-vaults/xerberus';
 
 export async function load({ params, fetch, url }) {
 	const { protocol } = params;
@@ -36,7 +35,6 @@ export async function load({ params, fetch, url }) {
 	const protocolName = isUnknownGroup
 		? UNKNOWN_VAULT_PROTOCOL_DISPLAY_NAME
 		: getProtocolDisplayName(protocolVault.protocol, protocolVault.protocol_slug);
-	const xerberus = getXerberusProtocolAssessment(protocolVaults, protocol);
 
 	return {
 		// the combined unknown-protocol group is a catch-all, not a page worth ranking
@@ -46,7 +44,6 @@ export async function load({ params, fetch, url }) {
 		protocolFeesAvailable: !isUnknownGroup && protocolVaults.every(hasNetVaultFeeInformation),
 		protocolMetadata,
 		core3,
-		xerberus,
 		...(await loadVaultListing(fetch, url, 'protocol', protocol))
 	};
 }

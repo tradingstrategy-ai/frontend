@@ -92,11 +92,6 @@ Vault protocols index page.
 									<img src={riskRatingProviders.core3.logoUrl} alt="" />
 									<span>CORE3</span>
 								</a>
-								and
-								<a class="risk-rating-link" href={resolve('/vaults/xerberus-ratings')}>
-									<img src={riskRatingProviders.xerberus.logoUrl} alt="" />
-									<span>Xerberus</span>
-								</a>
 								are provided.
 							</p>
 							<p>{totalTvlLabel} TVL tracked across {protocols.length} protocols.</p>
@@ -122,7 +117,6 @@ Vault protocols index page.
 	<Section padding="sm">
 		<VaultGroupTable
 			groupLabel="Protocol"
-			includeRisk
 			includeCore3Risk
 			getLogoHref={getVaultProtocolLogoUrl}
 			rows={protocols}

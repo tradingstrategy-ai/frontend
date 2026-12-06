@@ -25,28 +25,12 @@ function generateMockVaults(prefix: string, count: number, props: TestVaultProps
 	return vaults;
 }
 
-function providerRatings(
-	name: string,
-	id: string,
-	core3Score: number,
-	core3Label: string,
-	xerberusScore: number
-): Pick<TestVaultProps, 'core3' | 'xerberus'> {
+function core3Rating(score: number, label: string): Pick<TestVaultProps, 'core3'> {
 	return {
 		core3: {
-			risk_score: core3Score,
-			risk_rating_label: core3Label,
+			risk_score: score,
+			risk_rating_label: label,
 			confidence: 'High'
-		},
-		xerberus: {
-			score: xerberusScore,
-			score_scale: '0_100_higher_is_better',
-			entity_type: 'pool',
-			entity_id: id,
-			name,
-			protocol_slug: null,
-			report_url: `https://app.xerberus.io/pool/dendrogram/${id}`,
-			fetched_at: '2026-07-30T11:30:40Z'
 		}
 	};
 }
@@ -472,7 +456,7 @@ const abnormalTvlBlacklistedVault = createTestVault('Abnormal TVL blacklisted va
 	risk: 'Blacklisted',
 	flags: ['abnormal_tvl'],
 	notes: 'The TVL on this vault is abnormal',
-	...providerRatings('Abnormal TVL blacklisted vault', 'blacklisted-rated-vault', 99, 'D', 1)
+	...core3Rating(99, 'D')
 });
 
 const closedVaultPeriodResult = {
@@ -561,7 +545,7 @@ const providerRatedVault = createTestVault('Provider rated vault', {
 	current_nav: 5_000,
 	peak_nav: 6_000,
 	risk: 'Low',
-	...providerRatings('Provider rated vault', 'provider-rated-vault', 12, 'AA', 91)
+	...core3Rating(12, 'AA')
 });
 
 const providerRatedUnknownVault = createTestVault('Provider rated unknown protocol vault', {
@@ -570,7 +554,7 @@ const providerRatedUnknownVault = createTestVault('Provider rated unknown protoc
 	current_nav: 4_000,
 	peak_nav: 5_000,
 	risk: 'Low',
-	...providerRatings('Provider rated unknown protocol vault', 'provider-rated-unknown-vault', 20, 'A', 82)
+	...core3Rating(20, 'A')
 });
 
 const providerRatedAmmVault = createTestVault('Provider rated AMM vault', {
@@ -580,7 +564,7 @@ const providerRatedAmmVault = createTestVault('Provider rated AMM vault', {
 	peak_nav: 4_000,
 	risk: 'Low',
 	features: ['amm_pool_like'],
-	...providerRatings('Provider rated AMM vault', 'provider-rated-amm-vault', 30, 'BBB', 73)
+	...core3Rating(30, 'BBB')
 });
 
 // Real Parquet-backed vault IDs used by the historical TVL by chain endpoint tests.

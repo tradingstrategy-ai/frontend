@@ -167,22 +167,5 @@ describe('toVaultListingRow', () => {
 			expect(getCore3PolForVault(listed, {})).toEqual(getCore3PolForVault(full, {}));
 			expect(listed.core3).toEqual({ risk_score: 31.35, risk_rating_label: 'BB', confidence: 'High' });
 		});
-
-		it('keeps the Xerberus score and whether it rates the pool or the protocol', () => {
-			const assessment = (entity_type: string) => ({
-				score: 78,
-				score_scale: '0_100_higher_is_better',
-				entity_type,
-				entity_id: `${entity_type}-id`,
-				name: 'Morpho',
-				protocol_slug: entity_type === 'pool' ? null : 'morpho',
-				report_url: `https://app.xerberus.io/${entity_type}`,
-				fetched_at: '2026-11-21T15:41:29.769194'
-			});
-			for (const entityType of ['pool', 'protocol']) {
-				const listed = toVaultListingRow(createTestVault('Scored', { xerberus: assessment(entityType) }));
-				expect(listed.xerberus).toEqual({ score: 78, entity_type: entityType });
-			}
-		});
 	});
 });

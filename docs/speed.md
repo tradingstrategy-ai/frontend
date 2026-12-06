@@ -74,8 +74,7 @@ parsing, style and layout. What changed:
   per instance (a table has a few hundred) on mount.
 - The hub mini chart loads and draws ECharts once the chart is near the viewport and the
   browser is idle (`whenVisibleAndIdle`); the data request still starts at once.
-- Listing rows carry only the rate values, CORE3 rating and Xerberus score/entity type of
-  their nested objects (see `docs/vault-data-optimisation-plan.md`).
+- Listing rows carry only the rate values and CORE3 rating of their nested objects (see `docs/vault-data-optimisation-plan.md`).
 - The mobile navigation panel renders its compact footer on first open.
 
 Result on a local production build (median of 3, 4× CPU): main-thread busy time Morpho hub

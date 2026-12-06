@@ -10,7 +10,6 @@ Vault listing and overview for one protocol.
 	import { page } from '$app/state';
 	import TopVaultsPage from '$lib/top-vaults/TopVaultsPage.svelte';
 	import Core3Ratings from '$lib/top-vaults/Core3Ratings.svelte';
-	import XerberusRisk from '$lib/top-vaults/XerberusRisk.svelte';
 	import { JsonLd } from 'svelte-meta-tags';
 	import MetaTags from '$lib/social-card/SocialCardMetaTags.svelte';
 	import { getMetadataSocialCardImageUrl } from '$lib/social-card/helpers';
@@ -18,7 +17,7 @@ Vault listing and overview for one protocol.
 	import { getHubDescription, getItemListElements, getHubTitleParts } from '$lib/top-vaults/hub-seo';
 
 	let { data } = $props();
-	let { protocolSlug, protocolName, protocolMetadata, core3, xerberus, initialTopVaults } = $derived(data);
+	let { protocolSlug, protocolName, protocolMetadata, core3, initialTopVaults } = $derived(data);
 	let isUnknownVaultProtocolGroup = $derived(protocolSlug === UNKNOWN_VAULT_PROTOCOL_SLUG);
 	let isHyperliquidProtocolGroup = $derived(protocolSlug === 'hyperliquid');
 	let isPoolProtocolGroup = $derived(isPoolProtocol(protocolSlug));
@@ -163,9 +162,6 @@ Vault listing and overview for one protocol.
 	{#snippet beforeTable()}
 		{#if core3}
 			<Core3Ratings {core3} {protocolName} />
-		{/if}
-		{#if xerberus}
-			<XerberusRisk {xerberus} />
 		{/if}
 	{/snippet}
 </TopVaultsPage>

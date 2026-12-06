@@ -58,8 +58,6 @@ export interface VaultListingOptions {
 	includeBlacklistedInStats: boolean;
 	maxSummaryTvlUsd?: number;
 	treasuryRate?: number | null;
-	/** Provider whose risk score is used by the provider_risk_rating sort. */
-	ratingProvider?: 'core3' | 'xerberus';
 }
 
 export interface VaultListingResult {
@@ -107,7 +105,6 @@ export function sortVaults<T extends VaultListingRow>(
 	vaults: T[],
 	sort: string,
 	direction: VaultSortDirection,
-	ratingProvider?: VaultListingOptions['ratingProvider'],
 	core3Protocols: Record<string, Core3Protocol> = {}
 ): T[] {
 	const comparator = (() => {
@@ -141,10 +138,7 @@ export function sortVaults<T extends VaultListingRow>(
 				return rankVaultsBy(['risk_numeric'], Infinity);
 			case 'provider_risk_rating':
 				return (a: VaultListingRow, b: VaultListingRow) => {
-					const score = (vault: VaultListingRow) =>
-						ratingProvider === 'xerberus'
-							? (vault.xerberus?.score ?? -Infinity)
-							: (getCore3PolForVault(vault, core3Protocols)?.score ?? Infinity);
+					const score = (vault: VaultListingRow) => getCore3PolForVault(vault, core3Protocols)?.score ?? Infinity;
 					const aScore = score(a);
 					const bScore = score(b);
 					return aScore - bScore;
@@ -235,7 +229,7 @@ export function queryVaultListing(
 	const stats = options.includeBlacklistedInStats ? matches : matches.filter((vault) => !isBlacklisted(vault));
 	const statsWithUsdTvl = stats.map(withVaultCurrentTvlUsd);
 	return {
-		vaults: sortVaults(matches, query.sort, query.direction, options.ratingProvider),
+		vaults: sortVaults(matches, query.sort, query.direction),
 		hiddenByTvl: hiddenVaults.length,
 		hiddenBlacklistedCount,
 		hiddenVaults,

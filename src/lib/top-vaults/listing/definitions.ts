@@ -34,8 +34,7 @@ export const vaultListingKeys = [
 	'category',
 	'tokenised-funds',
 	'international',
-	'core3-ratings',
-	'xerberus-ratings'
+	'core3-ratings'
 ] as const;
 
 export type VaultListingKey = (typeof vaultListingKeys)[number];
@@ -136,13 +135,7 @@ export const vaultListingDefinitions: Record<VaultListingKey, VaultListingDefini
 	'core3-ratings': {
 		key: 'core3-ratings',
 		defaults: { tvl: 'any', unknown: false, amm: false, sort: 'provider_risk_rating', direction: 'asc' },
-		options: { ...commonOptions, showFilters: false, ratingProvider: 'core3' },
-		requiresScope: false
-	},
-	'xerberus-ratings': {
-		key: 'xerberus-ratings',
-		defaults: { tvl: 'any', unknown: false, amm: false, sort: 'provider_risk_rating', direction: 'desc' },
-		options: { ...commonOptions, showFilters: false, ratingProvider: 'xerberus' },
+		options: { ...commonOptions, showFilters: false },
 		requiresScope: false
 	}
 };

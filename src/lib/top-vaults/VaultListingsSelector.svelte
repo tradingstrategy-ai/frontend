@@ -26,8 +26,7 @@ Renders navigation links for vault listing and chart pages.
 		{ href: '/vaults/whitelisted', label: 'Permissioned' },
 		{ href: '/vaults/blacklisted', label: 'Blacklisted' },
 		{ href: '/vaults/all', label: 'All' },
-		{ href: '/vaults/core3-ratings', label: 'CORE3 ratings' },
-		{ href: '/vaults/xerberus-ratings', label: 'Xerberus ratings' }
+		{ href: '/vaults/core3-ratings', label: 'CORE3 ratings' }
 	] as const;
 
 	function isActive(href: string): boolean {

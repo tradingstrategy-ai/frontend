@@ -113,55 +113,6 @@ describe('TopVaultsTable risk rating column', () => {
 		expect(screen.getAllByText(/graded from AA \(lowest risk\) down to D/)).toHaveLength(2);
 	});
 
-	it('shows and sorts Xerberus ratings from highest score first', () => {
-		const saferVault = createTestVault('Safer Xerberus vault', {
-			xerberus: {
-				score: 91,
-				score_scale: '0_100_higher_is_better',
-				entity_type: 'pool',
-				entity_id: 'safer-xerberus-vault',
-				name: 'Safer Xerberus vault',
-				protocol_slug: null,
-				report_url: 'https://app.xerberus.io/pool/dendrogram/safer-xerberus-vault',
-				fetched_at: '2026-07-30T11:30:40Z'
-			}
-		});
-		const riskierVault = createTestVault('Riskier Xerberus vault', {
-			xerberus: {
-				score: 58,
-				score_scale: '0_100_higher_is_better',
-				entity_type: 'pool',
-				entity_id: 'riskier-xerberus-vault',
-				name: 'Riskier Xerberus vault',
-				protocol_slug: null,
-				report_url: 'https://app.xerberus.io/pool/dendrogram/riskier-xerberus-vault',
-				fetched_at: '2026-07-30T11:30:40Z'
-			}
-		});
-
-		render(TopVaultsTable, {
-			props: {
-				topVaults: {
-					generated_at: '2026-07-30T11:30:40Z',
-					vaults: [riskierVault, saferVault],
-					core3_protocols: {},
-					curators: {},
-					categories: {}
-				},
-				ratingProvider: 'xerberus',
-				defaultSort: 'provider_risk_rating',
-				defaultDirection: 'desc'
-			}
-		});
-
-		expect(screen.getByRole('columnheader', { name: 'Risk' })).toBeInTheDocument();
-		expect(screen.queryByRole('columnheader', { name: 'Protocol Technical Risk' })).not.toBeInTheDocument();
-		expect(getRenderedVaultNames()).toEqual(['Safer Xerberus vault', 'Riskier Xerberus vault']);
-		expect(screen.getByText('91')).toBeInTheDocument();
-		openAllTooltips();
-		expect(screen.getAllByText(/Xerberus scored this vault directly/)).toHaveLength(2);
-	});
-
 	it('uses curator logos before protocol logos when a chain column is hidden', () => {
 		const curatorVault = createTestVault('Curated vault', {
 			chain: 'arbitrum',

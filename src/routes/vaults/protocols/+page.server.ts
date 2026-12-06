@@ -13,7 +13,6 @@ import {
 import { sortOptions } from '$lib/top-vaults/VaultGroupTable.svelte';
 import { getNumberParam, getStringParam } from '$lib/helpers/url-params';
 import { getVaultProtocolLogoUrl } from '$lib/vault-protocol/helpers.js';
-import { getXerberusProtocolAssessment } from '$lib/server/top-vaults/xerberus';
 import type { MarketShareChartItem } from '../market-share-pie';
 
 export async function load({ fetch, url: { searchParams } }) {
@@ -46,13 +45,6 @@ export async function load({ fetch, url: { searchParams } }) {
 
 		return acc;
 	}, {});
-
-	for (const protocol of Object.values(protocols)) {
-		const xerberus = getXerberusProtocolAssessment(eligibleVaults, protocol.slug);
-		protocol.xerberus_score = xerberus ? xerberus.score / 100 : null;
-		protocol.xerberus_id = xerberus?.entity_id ?? null;
-		protocol.xerberus_url = xerberus?.report_url ?? null;
-	}
 
 	// Calculate TVL-weighted average APY for each protocol
 	const protocolGroups: VaultGroup[] = Object.values(protocols).map((group) => ({

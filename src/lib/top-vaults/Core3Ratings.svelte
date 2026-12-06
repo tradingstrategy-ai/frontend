@@ -235,8 +235,8 @@ page); omit it on the protocol page itself to render the name as plain text.
 	.content {
 		display: grid;
 		gap: 1.25rem;
-		/* The provider mark makes the disclosure header taller than text alone.
-		   Keep its opened copy at the same comfortable distance as Xerberus. */
+		/* The provider mark makes the disclosure header taller than text alone,
+		   so keep its opened copy at a comfortable distance. */
 		margin-top: 1.25rem;
 	}
 

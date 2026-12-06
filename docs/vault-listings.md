@@ -178,7 +178,7 @@ This keeps headline TVL and returns aligned with the established listing rules.
 The server resolves the cached US Treasury rate when that monthly-return filter
 is selected, so the initial batch and continuation requests apply the same rule.
 
-By default, CORE3 and Xerberus rating pages use the same non-blacklisted rated
+By default, the CORE3 rating page uses the same non-blacklisted rated
 vault population for the table, overview statistics, and TVL pie chart. This
 includes AMM-like vaults and vaults without recognised protocol metadata. A URL
 text search narrows the table but not the provider-wide overview. CORE3 protocol

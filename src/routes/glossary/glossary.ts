@@ -90,11 +90,16 @@ function getTermText(dt: HTMLElement) {
 }
 
 /**
- * Get sibling <dd> element of <dt>
+ * Get the <dd> element that defines a <dt> term.
+ *
+ * Sphinx renders synonyms that share one definition as consecutive <dt> elements
+ * followed by a single <dd> (e.g. "Portfolio sleeve" and "Substrategy"), so skip
+ * any sibling <dt> terms before the definition.
  */
 function getDefinitionElem(dt: HTMLElement) {
-	const dd = dt.nextElementSibling;
-	return dd?.tagName === 'DD' ? dd : undefined;
+	let sibling = dt.nextElementSibling;
+	while (sibling?.tagName === 'DT') sibling = sibling.nextElementSibling;
+	return sibling?.tagName === 'DD' ? sibling : undefined;
 }
 
 /**

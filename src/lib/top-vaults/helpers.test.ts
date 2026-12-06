@@ -25,7 +25,6 @@ import {
 	getCore3ScoreTone,
 	getCore3CategoryScores,
 	getCurrencyUsdRates,
-	formatXerberusScore,
 	getVaultCurrentTvlUsd,
 	isVaultIndexable,
 	getVaultDenominationCurrency,
@@ -34,8 +33,6 @@ import {
 	getVaultTvlNative,
 	isVaultTvlDownMoreThan95Percent,
 	shouldShowVaultTvlDownMoreThan95PercentWarning,
-	getXerberusScoreBand,
-	getXerberusScoreColour,
 	isNonUsdDenominatedVault,
 	normaliseOffchainUsdVaultDenomination,
 	normaliseVaultProtocol,
@@ -114,22 +111,6 @@ describe('isPermissionedVault', () => {
 			isPermissionedVault(createTestVault('Public', { whitelist: { status: 'permissionless', notes: null } }))
 		).toBe(false);
 		expect(isPermissionedVault(createTestVault('Unknown'))).toBe(false);
-	});
-});
-
-describe('Xerberus protocol score helpers', () => {
-	test('maps scores to Xerberus risk bands and colours', () => {
-		expect(getXerberusScoreBand(0.7)).toBe('Low risk');
-		expect(getXerberusScoreColour(0.7)).toBe('#34d399');
-		expect(getXerberusScoreBand(0.4)).toBe('Moderate');
-		expect(getXerberusScoreColour(0.4)).toBe('#fbbf24');
-		expect(getXerberusScoreBand(0.399)).toBe('Elevated');
-		expect(getXerberusScoreColour(0.399)).toBe('#f87171');
-	});
-
-	test('formats real Xerberus scores and missing values as a dash', () => {
-		expect(formatXerberusScore(0.7843137254901961)).toBe('78');
-		expect(formatXerberusScore(null)).toBe('–');
 	});
 });
 

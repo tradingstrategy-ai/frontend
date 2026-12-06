@@ -52,8 +52,8 @@ the score in a column beside each vault name.
 	let pageUrl = $derived(new URL(page.url.pathname, page.url.origin).href);
 	let ratingStatistics = $derived(initialRatingStatistics);
 	let riskRatingTvlBands = $derived(initialRiskRatingTvlBands ?? []);
-	let riskRatingGroupLabel = $derived(provider === 'core3' ? 'CORE3 rating' : 'Risk bracket');
-	let riskRatingGroupLabelPlural = $derived(provider === 'core3' ? 'CORE3 ratings' : 'risk brackets');
+	let riskRatingGroupLabel = $derived(`${providerDetails.name} rating`);
+	let riskRatingGroupLabelPlural = $derived(`${providerDetails.name} ratings`);
 	let riskChartTitle = $derived(
 		`${formatDollar(ratingStatistics?.totalTvl ?? 0, 1, 1)} TVL by ${providerDetails.name} risk rating`
 	);
@@ -81,14 +81,6 @@ the score in a column beside each vault name.
 		fair: 'var(--c-warning)',
 		poor: 'var(--c-error)'
 	};
-	const xerberusRiskColourValues = [
-		'var(--c-error)',
-		'hsl(18 92% 52%)',
-		'var(--c-warning)',
-		'hsl(82 70% 43%)',
-		'hsl(174 70% 40%)',
-		'var(--c-success)'
-	];
 
 	function resolveCssColour(colourValue: string): string {
 		const probe = document.createElement('span');
@@ -99,20 +91,10 @@ the score in a column beside each vault name.
 		return resolvedColour;
 	}
 
-	function getCore3SliceColour(slice: MarketSharePieSlice): string | undefined {
+	function getRiskSliceColour(slice: MarketSharePieSlice): string | undefined {
 		const colourValue = core3ToneColourValues[slice.tone as keyof typeof core3ToneColourValues];
 		if (!colourValue) return undefined;
 		return resolveCssColour(colourValue);
-	}
-
-	function getXerberusSliceColour(slice: MarketSharePieSlice): string | undefined {
-		const bandIndex = Number(slice.slug?.replace('risk-', '')) - 1;
-		const colourValue = xerberusRiskColourValues[bandIndex];
-		return colourValue ? resolveCssColour(colourValue) : undefined;
-	}
-
-	function getRiskSliceColour(slice: MarketSharePieSlice): string | undefined {
-		return provider === 'core3' ? getCore3SliceColour(slice) : getXerberusSliceColour(slice);
 	}
 
 	function formatRiskChartTvl(slice: MarketSharePieSlice): string {
@@ -168,7 +150,7 @@ the score in a column beside each vault name.
 	defaultHideUnknown={0}
 	showUnknownFilter={false}
 	{initialHasMore}
-	listingKey={provider === 'core3' ? 'core3-ratings' : 'xerberus-ratings'}
+	listingKey="core3-ratings"
 	{listingSummary}
 >
 	{#snippet heroAside()}
@@ -187,20 +169,12 @@ the score in a column beside each vault name.
 	{/snippet}
 
 	{#snippet subtitle()}
-		{#if provider === 'core3'}
-			<p>
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-				<a href={providerDetails.website} target="_blank" rel="noreferrer">CORE3</a> publishes Probability of Loss
-				ratings for DeFi protocols. Lower scores indicate lower estimated risk.
-				<a href={resolve('/vaults/core3-risk')}>See also CORE3 charts</a>.
-			</p>
-		{:else}
-			<p>
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-				<a href={providerDetails.website} target="_blank" rel="noreferrer">Xerberus</a> provides independent risk ratings
-				for DeFi vaults and protocols. Higher scores indicate stronger ratings.
-			</p>
-		{/if}
+		<p>
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+			<a href={providerDetails.website} target="_blank" rel="noreferrer">CORE3</a> publishes Probability of Loss ratings
+			for DeFi protocols. Lower scores indicate lower estimated risk.
+			<a href={resolve('/vaults/core3-risk')}>See also CORE3 charts</a>.
+		</p>
 		<p>{ratingSummary}</p>
 	{/snippet}
 </TopVaultsPage>
