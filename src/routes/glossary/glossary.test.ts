@@ -60,4 +60,24 @@ describe('glossary slugs', () => {
 
 		warn.mockRestore();
 	});
+
+	test('gives synonym terms that share one definition the same description', async () => {
+		const source = `
+			<dl class="glossary">
+				<dt id="term-Portfolio-sleeve">Portfolio sleeve<a href="#term-Portfolio-sleeve">#</a></dt>
+				<dt id="term-Substrategy">Substrategy<a href="#term-Substrategy">#</a></dt>
+				<dd><p>A sub-portfolio. See <a href="#term-Leverage">leverage</a>.</p></dd>
+				<dt id="term-Leverage">Leverage<a href="#term-Leverage">#</a></dt>
+				<dd><p>Borrowed exposure.</p></dd>
+			</dl>
+		`;
+		const fetch = async () => new Response(source);
+
+		const glossary = await fetchAndParseGlossary(fetch as Fetch);
+
+		expect(Object.keys(glossary)).toEqual(['portfolio-sleeve', 'substrategy', 'leverage']);
+		expect(glossary['portfolio-sleeve'].html).toBe(glossary.substrategy.html);
+		expect(glossary.substrategy.html).toContain('href="leverage"');
+		expect(glossary.substrategy.description).toBe('A sub-portfolio');
+	});
 });
