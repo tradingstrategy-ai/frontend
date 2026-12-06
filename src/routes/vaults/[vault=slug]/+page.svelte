@@ -27,7 +27,6 @@ Vault detail page with performance, protocol, private-deposit, and third-party r
 	import VaultRankings from './VaultRankings.svelte';
 	import VaultTransactionStatus from './VaultTransactionStatus.svelte';
 	import Core3Ratings from '$lib/top-vaults/Core3Ratings.svelte';
-	import XerberusRisk from '$lib/top-vaults/XerberusRisk.svelte';
 	import IconDiscord from '~icons/local/discord';
 	import {
 		getMorphoFlags,
@@ -214,10 +213,6 @@ Vault detail page with performance, protocol, private-deposit, and third-party r
 				<VaultProtocolInfo {vault} {protocolMetadata} />
 			{/if}
 		</div>
-
-		{#if vault.xerberus}
-			<XerberusRisk xerberus={vault.xerberus} />
-		{/if}
 
 		{#if core3}
 			<Core3Ratings

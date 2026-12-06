@@ -19,7 +19,7 @@ name shows its curator instead of repeating the protocol name.
 <script lang="ts">
 	import type { Chain } from '$lib/helpers/chain';
 	import type { VaultListingRow, VaultListingTopVaults } from './schemas';
-	import type { RiskRatingProvider } from './risk-rating-providers';
+	import { riskRatingProviders, type RiskRatingProvider } from './risk-rating-providers';
 	import type { ParamSchema } from '$lib/helpers/url-search-state';
 	import { onMount, untrack } from 'svelte';
 	import { SvelteURL, SvelteURLSearchParams } from 'svelte/reactivity';
@@ -365,12 +365,6 @@ name shows its curator instead of repeating the protocol name.
 		return curatorName;
 	}
 
-	function getXerberusRiskRating(vault: VaultListingRow): string {
-		const score = vault.xerberus?.score;
-		if (score == null) return notFilledMarker;
-		return formatNumber(score, 0, 0);
-	}
-
 	const returnSortColumnMap = Object.fromEntries(
 		returnColumnDefinitions.map((definition) => [
 			definition.id,
@@ -383,7 +377,7 @@ name shows its curator instead of repeating the protocol name.
 		if (!ratingProvider) return {};
 		return {
 			provider_risk_rating: {
-				defaultDirection: ratingProvider === 'xerberus' ? 'desc' : 'asc',
+				defaultDirection: riskRatingProviders[ratingProvider].defaultDirection,
 				label: 'Risk rating'
 			}
 		};
@@ -891,7 +885,7 @@ name shows its curator instead of repeating the protocol name.
 
 	// sort vaults
 	let sortedVaults = $derived(
-		sortVaults(filteredVaults, sortOptions.key, sortOptions.direction, ratingProvider, topVaults.core3_protocols)
+		sortVaults(filteredVaults, sortOptions.key, sortOptions.direction, topVaults.core3_protocols)
 	);
 
 	// INFINITE SCROLL:
@@ -1096,24 +1090,8 @@ name shows its curator instead of repeating the protocol name.
 {/snippet}
 
 {#snippet providerRiskRatingCell(vault: VaultListingRow)}
-	{#if ratingProvider === 'core3'}
-		<!-- Reuse the protocol-list grade and tone treatment for consistency. -->
-		<Core3RiskCell rating={getCore3PolForVault(vault, topVaults.core3_protocols)?.rating} slug={vault.protocol_slug} />
-	{:else}
-		<Tooltip>
-			<span slot="trigger" class="risk-rating-value">{getXerberusRiskRating(vault)}</span>
-			<svelte:fragment slot="popup">
-				{#if vault.xerberus?.entity_type === 'pool'}
-					<p>Xerberus scored this vault directly on a 0–100 scale. Higher scores indicate lower estimated risk.</p>
-				{:else}
-					<p>
-						Xerberus scored this vault's underlying protocol on a 0–100 scale. Higher scores indicate lower estimated
-						risk.
-					</p>
-				{/if}
-			</svelte:fragment>
-		</Tooltip>
-	{/if}
+	<!-- Reuse the protocol-list grade and tone treatment for consistency. -->
+	<Core3RiskCell rating={getCore3PolForVault(vault, topVaults.core3_protocols)?.rating} slug={vault.protocol_slug} />
 {/snippet}
 
 {#snippet tvlValues(vault: VaultListingRow)}
@@ -1582,7 +1560,11 @@ name shows its curator instead of repeating the protocol name.
 					{/if}
 					{@render sortColHeader('Vault', 'vault', 'asc')}
 					{#if showProviderRiskRating}
-						{@render sortColHeader('Risk', 'provider_risk_rating', ratingProvider === 'xerberus' ? 'desc' : 'asc')}
+						{@render sortColHeader(
+							'Risk',
+							'provider_risk_rating',
+							providerSortColumnMap.provider_risk_rating.defaultDirection
+						)}
 					{/if}
 					{#each selectedReturnColumns as column (column.id)}
 						{@render sortColHeader(column.headerLabel, column.id, column.sortDirection)}
@@ -2572,15 +2554,6 @@ name shows its curator instead of repeating the protocol name.
 			}
 
 			.risk-rating {
-				/* The tooltip trigger only appears in body cells. */
-				.risk-rating-value {
-					white-space: nowrap;
-					text-decoration: underline;
-					text-decoration-style: dashed;
-					text-underline-offset: 0.2em;
-					cursor: help;
-				}
-
 				:global(.popup) {
 					right: 0;
 					width: min(20rem, 80vw);

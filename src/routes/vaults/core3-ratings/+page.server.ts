@@ -10,7 +10,7 @@ export async function load({ fetch, url }) {
 	const topVaults = await getCachedTopVaults(fetch);
 	return {
 		...(await loadVaultListing(fetch, url, 'core3-ratings')),
-		initialRatingStatistics: getRiskRatingStatistics(getRiskRatedVaults(topVaults, 'core3')),
-		initialRiskRatingTvlBands: getRiskRatingTvlBands(topVaults, 'core3')
+		initialRatingStatistics: getRiskRatingStatistics(getRiskRatedVaults(topVaults)),
+		initialRiskRatingTvlBands: getRiskRatingTvlBands(topVaults)
 	};
 }

@@ -33,7 +33,7 @@ async function resolveListingVaults(fetchFn: typeof fetch, topVaults: TopVaults,
 		return [];
 	}
 	if (key === 'core3-ratings') {
-		return getRiskRatedVaults(topVaults, 'core3').map((vault) => {
+		return getRiskRatedVaults(topVaults).map((vault) => {
 			const pol = getCore3PolForVault(vault, topVaults.core3_protocols);
 			if (!pol) return vault;
 			return {
@@ -47,7 +47,6 @@ async function resolveListingVaults(fetchFn: typeof fetch, topVaults: TopVaults,
 			};
 		});
 	}
-	if (key === 'xerberus-ratings') return getRiskRatedVaults(topVaults, 'xerberus');
 	if (key !== 'international') return filterVaultListingScope(vaults, key, scope);
 
 	const metadata = await fetchStablecoinMetadataIndex(fetchFn);

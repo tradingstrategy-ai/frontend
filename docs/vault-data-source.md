@@ -149,13 +149,11 @@ The multi-vault comparison chart derives its Net curve in the browser because th
 
 #### Detail-page risk summaries
 
-The vault detail page's **Other metrics** card shows one third-party provider result when it is available. A vault-level or protocol-level Xerberus assessment takes precedence and is shown as **Xerberus risk**. Its score is displayed as `score / 100`; higher scores indicate a stronger rating (lower estimated risk), so it is not a Probability of Loss percentage. The score tooltip states whether Xerberus assessed the vault directly or its underlying protocol.
+The vault detail page's **Other metrics** card shows the resolved CORE3 protocol rating as **CORE3 risk** when it is available. CORE3 uses credit-style labels from AA (lowest Probability of Loss) to D (highest). Without a CORE3 rating, the card falls back to the frontend's protocol technical-risk classification.
 
-When no Xerberus assessment is available, the card uses the resolved CORE3 protocol rating as **CORE3 risk**. CORE3 uses credit-style labels from AA (lowest Probability of Loss) to D (highest). If neither provider has data, the card falls back to the frontend's protocol technical-risk classification.
+The full CORE3 card remains below the vault-information cards. Transaction availability is shown after it so restrictions and their corresponding risk context remain together.
 
-The full Xerberus and CORE3 cards remain below the vault-information cards. Transaction availability is shown after those provider cards so restrictions and their corresponding risk context remain together.
-
-Protocol pages and the protocol listing also resolve Xerberus scores from these embedded vault assessments. They do not make requests to Xerberus APIs.
+Xerberus risk scores were removed in December 2026 after Xerberus discontinued its public API. The data pipeline no longer exports the per-vault `xerberus` field or the top-level `xerberus_protocols` and `xerberus_stats` keys, and the frontend schema strips the field from older exports.
 
 ### Vault prices parquet
 

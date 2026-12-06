@@ -6,7 +6,11 @@
  * Order matters: the first matching rule wins.
  */
 
-/** Vault listing and tool routes directly under `/vaults/` that are not vault detail pages. */
+/**
+ * Vault listing and tool routes directly under `/vaults/` that are not vault detail pages.
+ * Retired routes such as `xerberus-ratings` stay listed so historical Search Console rows
+ * are not counted as vault detail traffic.
+ */
 const VAULT_LISTINGS =
 	/^\/vaults\/(all|high-tvl|new-vaults|negative|whitelisted|blacklisted|funds|international|core3-ratings|xerberus-ratings|compare|datasets|api|sitemap\.xml|tokenised-funds|treasury-benchmark|coinbase-candles|yield-[a-z-]+|current-peak-tvl|core3-risk|historical-tvl-[a-z-]+|cumulative-tvl-apy|stablecoin-chain-heatmap)$/;
 

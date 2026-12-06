@@ -17,8 +17,7 @@ import {
 	vaultListingPeriodMetricKeys,
 	vaultListingPeriods,
 	vaultListingRowKeys,
-	vaultListingTokenRateKeys,
-	vaultListingXerberusKeys
+	vaultListingTokenRateKeys
 } from './schemas';
 import { resolve } from '$app/paths';
 import { vaultSparklinesUrl } from '$lib/config';
@@ -63,7 +62,6 @@ export function toVaultListingRow(vault: VaultInfo, curators: Record<string, Cur
 		...pick(vault, vaultListingRowKeys),
 		denomination_token_rate: rate ? pick(rate, vaultListingTokenRateKeys) : null,
 		core3: vault.core3 ? pick(vault.core3, vaultListingCore3Keys) : vault.core3,
-		xerberus: vault.xerberus ? pick(vault.xerberus, vaultListingXerberusKeys) : vault.xerberus,
 		curator_logo_url: vault.curator_slug ? getCuratorLogoUrl(curators[vault.curator_slug]) : null,
 		period_results: vault.period_results
 			.filter((metrics) => listingPeriods.has(metrics.period.toLowerCase()))
@@ -187,34 +185,6 @@ export const riskFilterOptions = [
 	{ label: 'Minimal', optionLabel: 'Minimal or safer', minValue: 0, maxValue: 10 },
 	{ label: 'Negligible', optionLabel: 'Negligible only', minValue: 0, maxValue: 1 }
 ];
-
-export const XERBERUS_SCORE_COLOURS = {
-	lowRisk: '#34d399',
-	moderate: '#fbbf24',
-	elevated: '#f87171'
-} as const;
-
-export type XerberusScoreBand = 'Low risk' | 'Moderate' | 'Elevated';
-
-export function getXerberusScoreBand(score: number | null | undefined): XerberusScoreBand | null {
-	if (score == null || !Number.isFinite(score)) return null;
-	if (score >= 0.7) return 'Low risk';
-	if (score >= 0.4) return 'Moderate';
-	return 'Elevated';
-}
-
-export function getXerberusScoreColour(score: number | null | undefined): string | null {
-	const band = getXerberusScoreBand(score);
-	if (band === 'Low risk') return XERBERUS_SCORE_COLOURS.lowRisk;
-	if (band === 'Moderate') return XERBERUS_SCORE_COLOURS.moderate;
-	if (band === 'Elevated') return XERBERUS_SCORE_COLOURS.elevated;
-	return null;
-}
-
-export function formatXerberusScore(score: number | null | undefined): string {
-	if (score == null || !Number.isFinite(score)) return '–';
-	return Math.round(score * 100).toString();
-}
 
 interface UpperBoundFilterOption {
 	key: string;

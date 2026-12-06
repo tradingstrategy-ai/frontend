@@ -38,8 +38,7 @@ const staticSubPages = [
 	'yield-chain',
 	'yield-protocol',
 	'yield-risk',
-	'core3-ratings',
-	'xerberus-ratings'
+	'core3-ratings'
 ];
 
 export async function GET({ fetch, setHeaders, url }) {

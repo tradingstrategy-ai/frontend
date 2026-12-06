@@ -7,7 +7,7 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 -->
 <script module lang="ts">
 	export const sortOptions = {
-		keys: ['tvl', 'avg_apy', 'vault_count', 'name', 'full_name', 'risk', 'core3_risk'],
+		keys: ['tvl', 'avg_apy', 'vault_count', 'name', 'full_name', 'core3_risk'],
 		directions: ['desc', 'asc']
 	} as const;
 
@@ -30,7 +30,6 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 	import VaultGroupDescriptionCell from './VaultGroupDescriptionCell.svelte';
 	import VaultSparkline from './VaultSparkline.svelte';
 	import Core3RiskCell from './Core3RiskCell.svelte';
-	import XerberusRiskCell from './XerberusRiskCell.svelte';
 	import { formatDollar, formatPercent } from '$lib/helpers/formatters';
 
 	type DataTableProps = Omit<ComponentProps<typeof DataTable>, 'tableViewModel'>;
@@ -38,7 +37,6 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 	interface Props extends DataTableProps {
 		rows?: VaultGroup[];
 		groupLabel: string;
-		includeRisk?: boolean;
 		includeCore3Risk?: boolean;
 		includeFullName?: boolean;
 		includeDescription?: boolean;
@@ -71,7 +69,6 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 	let {
 		rows,
 		groupLabel,
-		includeRisk = false,
 		includeCore3Risk = false,
 		includeFullName = false,
 		includeDescription = false,
@@ -113,7 +110,6 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 	}
 
 	const hiddenColumns = [
-		...(includeRisk ? [] : ['risk']),
 		...(includeCore3Risk ? [] : ['core3_risk']),
 		...(includeFullName ? [] : ['full_name']),
 		...(includeDescription ? [] : ['description']),
@@ -196,17 +192,6 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 					// lower score = better rating; unrated protocols sort last
 					getSortValue: (v) => v.score ?? Infinity,
 					invert: true
-				}
-			}
-		}),
-		table.column({
-			id: 'risk',
-			header: 'Xerberus',
-			accessor: (row) => ({ score: row.xerberus_score ?? null, url: row.xerberus_url ?? null }),
-			cell: ({ value }) => createRender(XerberusRiskCell, { score: value.score, url: value.url }),
-			plugins: {
-				sort: {
-					getSortValue: (v) => v.score ?? -Infinity
 				}
 			}
 		}),
@@ -305,7 +290,7 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 			:global(:is(th, td)) {
 				width: 16%;
 
-				&:not(:is(.index, .name, .risk, .core3_risk, .full_name)) {
+				&:not(:is(.index, .name, .core3_risk, .full_name)) {
 					text-align: right;
 				}
 			}
@@ -386,11 +371,11 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 				width: max(calc(20vw), 12rem);
 			}
 
-			/* layout with leading rating columns; keep third-party risk ratings compact
+			/* layout with a leading rating column; keep third-party risk ratings compact
 			   so the numeric columns stay scannable on protocol listings */
-			:global(:has(:is(.risk, .core3_risk))) {
+			:global(:has(.core3_risk)) {
 				:global(:is(th, td):not(.index)) {
-					width: 15%;
+					width: 19%;
 				}
 
 				:global(.name) {
@@ -399,10 +384,6 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 
 				:global(.core3_risk) {
 					width: 8%;
-				}
-
-				:global(.risk) {
-					width: 12%;
 				}
 
 				:global(.cta) {
@@ -530,8 +511,7 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 				display: none;
 			}
 
-			:global(table.datatable.responsive tbody tr td.core3_risk),
-			:global(table.datatable.responsive tbody tr td.risk) {
+			:global(table.datatable.responsive tbody tr td.core3_risk) {
 				display: none;
 			}
 

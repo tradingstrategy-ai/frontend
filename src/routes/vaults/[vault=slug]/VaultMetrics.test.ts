@@ -18,39 +18,7 @@ const INTERNALISED_FEE_DISCLAIMER =
 afterEach(cleanup);
 
 describe('VaultMetrics', () => {
-	test('shows a Xerberus score in preference to a CORE3 rating', async () => {
-		const vault = createTestVault('Xerberus-rated vault', {
-			xerberus: {
-				score: 81,
-				score_scale: '0–100',
-				entity_type: 'protocol',
-				entity_id: 'xerberus-protocol',
-				name: 'Xerberus protocol',
-				protocol_slug: 'xerberus-protocol',
-				report_url: 'https://app.xerberus.io/protocol/dendrogram/xerberus-protocol',
-				fetched_at: '2026-08-10T00:00:00Z'
-			}
-		});
-		const core3: Core3Protocol = {
-			slug: 'xerberus-protocol',
-			name: 'Xerberus protocol',
-			pol: { score: 20, rating: 'BB', confidence: null }
-		};
-
-		render(VaultMetrics, { props: { vault, core3 } });
-		openAllTooltips();
-
-		expect(screen.getByText('Xerberus risk')).toBeInTheDocument();
-		expect(screen.getByText('81 / 100')).toBeInTheDocument();
-		expect(
-			screen.getByText(
-				'Xerberus scored this vault’s underlying protocol on a 0–100 scale. Higher scores indicate lower estimated risk.'
-			)
-		).toBeInTheDocument();
-		expect(screen.queryByText('CORE3 risk')).not.toBeInTheDocument();
-	});
-
-	test('shows the CORE3 rating when Xerberus is unavailable', async () => {
+	test('shows the CORE3 rating when available', async () => {
 		const core3: Core3Protocol = {
 			slug: 'core3-protocol',
 			name: 'CORE3 protocol',

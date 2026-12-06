@@ -136,33 +136,6 @@ export const core3VaultSchema = z.object({
 export type Core3Vault = z.infer<typeof core3VaultSchema>;
 
 /**
- * Xerberus risk assessment attached directly to a vault.
- *
- * `entity_type` distinguishes a direct pool assessment from a fallback
- * protocol assessment. Xerberus scores are on a 0–100 scale where higher is
- * better.
- */
-export const xerberusVaultSchema = z.object({
-	/** Xerberus score on the scale described by `score_scale` */
-	score: z.number(),
-	/** Score interpretation supplied by Xerberus */
-	score_scale: z.string(),
-	/** Assessed entity level, currently `pool` or `protocol` */
-	entity_type: z.string(),
-	/** Xerberus's identifier for the assessed entity */
-	entity_id: z.string(),
-	/** Xerberus display name for the assessed entity */
-	name: z.string(),
-	/** Trading Strategy protocol slug; absent for direct pool matches */
-	protocol_slug: z.string().nullable(),
-	/** Direct Xerberus report URL for this exact pool or protocol assessment */
-	report_url: z.url().nullable(),
-	/** When the Xerberus record was fetched by the data pipeline */
-	fetched_at: isoDateTime
-});
-export type XerberusVault = z.infer<typeof xerberusVaultSchema>;
-
-/**
  * Latest exchange rate metadata for a vault denomination token.
  *
  * The backend attaches this to every vault as `denomination_token_rate`. For
@@ -490,9 +463,7 @@ export const vaultInfoSchema = z.object({
 	 * This duplicates the headline fields in `core3_protocols[protocol_slug]`
 	 * and is kept as a fallback for payloads where the top-level map changes.
 	 */
-	core3: core3VaultSchema.nullable().optional(),
-	/** Third-party Xerberus risk assessment, when the vault or its protocol is covered. */
-	xerberus: xerberusVaultSchema.nullable().catch(null).optional()
+	core3: core3VaultSchema.nullable().optional()
 });
 export type VaultInfo = z.infer<typeof vaultInfoSchema>;
 
@@ -722,8 +693,7 @@ export const vaultListingRowKeys = [
 	'three_months_end',
 	'three_months_samples',
 	'other_data',
-	'core3',
-	'xerberus'
+	'core3'
 ] as const satisfies readonly (keyof VaultInfo)[];
 
 /**
@@ -746,16 +716,14 @@ export const vaultListingCore3Keys = [
 	'risk_rating_label',
 	'confidence'
 ] as const satisfies readonly (keyof Core3Vault)[];
-export const vaultListingXerberusKeys = ['score', 'entity_type'] as const satisfies readonly (keyof XerberusVault)[];
 
 /** A vault as rendered by the listing table: the `vaultListingRowKeys` subset of `VaultInfo` plus slimmed period metrics. */
 export type VaultListingRow = Omit<
 	Pick<VaultInfo, (typeof vaultListingRowKeys)[number]>,
-	'denomination_token_rate' | 'core3' | 'xerberus'
+	'denomination_token_rate' | 'core3'
 > & {
 	denomination_token_rate: Pick<DenominationTokenRate, (typeof vaultListingTokenRateKeys)[number]> | null;
 	core3?: Pick<Core3Vault, (typeof vaultListingCore3Keys)[number]> | null;
-	xerberus?: Pick<XerberusVault, (typeof vaultListingXerberusKeys)[number]> | null;
 	period_results: VaultListingPeriodMetrics[];
 	/**
 	 * Curator logo resolved server-side from the `curators` registry, which listing
@@ -863,12 +831,6 @@ export interface VaultGroup {
 	risk?: string | null;
 	/** Numeric risk score — only present on protocol groups */
 	risk_numeric?: number | null;
-	/** Xerberus Dendrogram composite protocol score, stored as 0..1 where higher means lower risk */
-	xerberus_score?: number | null;
-	/** Xerberus Dendrogram protocol identifier */
-	xerberus_id?: string | null;
-	/** Xerberus Dendrogram protocol scorecard URL */
-	xerberus_url?: string | null;
 	/** CORE3 protocol risk rating letter (e.g. "AA", "BB") — only present on protocol groups with a CORE3 rating */
 	core3_rating?: string | null;
 	/** CORE3 numeric risk score (lower = better) — used to sort the CORE3 rating column */

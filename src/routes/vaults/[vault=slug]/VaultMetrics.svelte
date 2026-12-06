@@ -204,18 +204,7 @@ Displays supplementary vault information, performance, fees, and risk metrics.
 				{formatPercent(lifetimeMaxDrawdown)}
 			</Metric>
 
-			{#if vault.xerberus}
-				<Metric label="Xerberus risk">
-					<Tooltip>
-						<span slot="trigger" class="xerberus-score">{formatNumber(vault.xerberus.score, 0)} / 100</span>
-						<svelte:fragment slot="popup">
-							Xerberus scored this {vault.xerberus.entity_type === 'pool'
-								? 'vault directly'
-								: 'vault’s underlying protocol'} on a 0–100 scale. Higher scores indicate lower estimated risk.
-						</svelte:fragment>
-					</Tooltip>
-				</Metric>
-			{:else if core3?.pol?.rating}
+			{#if core3?.pol?.rating}
 				<Metric label="CORE3 risk">
 					<Core3RiskCell rating={core3.pol.rating} />
 				</Metric>
@@ -565,7 +554,6 @@ Displays supplementary vault information, performance, fees, and risk metrics.
 		}
 
 		.risk-link,
-		.xerberus-score,
 		a.denomination-link,
 		.glossary-link {
 			text-decoration: underline;
