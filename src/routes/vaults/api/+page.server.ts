@@ -1,4 +1,4 @@
-import { fetchPublicApi, optionalDataError } from '$lib/helpers/public-api';
+import { optionalDataError } from '$lib/helpers/public-api';
 import { getCachedTopVaults } from '$lib/top-vaults/cache';
 
 export async function load({ fetch, setHeaders }) {
@@ -7,9 +7,6 @@ export async function load({ fetch, setHeaders }) {
 	});
 
 	return {
-		impressiveNumbers: await fetchPublicApi<Record<string, MaybeNumber>>(fetch, 'impressive-numbers').catch(
-			optionalDataError('impressive-numbers')
-		),
 		topVaultCount: await getCachedTopVaults(fetch)
 			.then((topVaults) => topVaults.vaults.length)
 			.catch(optionalDataError('top-vaults'))
