@@ -5,7 +5,6 @@
 	import { formatAmount } from '$lib/helpers/formatters';
 	import heroImage from '$lib/assets/illustrations/data-cloud-1.svg?raw';
 	import { Button, ContentCard, ContentCardsSection, ContentCardsTemplate, HeroBanner } from '$lib/components';
-	import IconBacktesting from '~icons/local/backtesting';
 	import Icon24h from '~icons/local/24h';
 	import IconBlockchain from '~icons/local/blockchain';
 	import IconBook from '~icons/local/book';
@@ -32,7 +31,7 @@
 	{/snippet}
 
 	<ContentCardsSection title="Explore data">
-		<ContentCard title="Blockchains" href="/trading-view/blockchains">
+		<ContentCard title="Blockchains" href="/vaults/chains">
 			<IconBlockchain slot="icon" />
 			<p>Trading Strategy provides powerful market data sets for on-chain trading on several blockchains.</p>
 			<p>
@@ -70,15 +69,6 @@
 				</p>
 			{/if}
 			<Button slot="cta" label="Download vault data" />
-		</ContentCard>
-
-		<ContentCard title="DEX spot data" href="/trading-view/backtesting">
-			<IconBacktesting slot="icon" />
-			<p>
-				Download historical OHLCV data for backtesting your trading algorithms. Liquidity information is available for
-				calculating past slippage. Datasets are served in Parquet file format.
-			</p>
-			<Button slot="cta" label="Download datasets" />
 		</ContentCard>
 
 		<ContentCard title="Realtime API" href="https://tradingstrategy.ai/api/explorer/" rel="external">

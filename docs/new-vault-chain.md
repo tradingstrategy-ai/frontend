@@ -71,7 +71,7 @@ Ensure the parquet file is updated to include rows for the new chain's vaults. W
 
 After adding a new chain, verify:
 
-- [ ] Chain logo appears on the blockchains page (`/trading-view/blockchains`)
+- [ ] Chain appears on the vault chain index (`/vaults/chains`) with its logo
 - [ ] Vaults appear in the listing (`/vaults`) — try the search box and lower TVL filters
 - [ ] Vault detail page loads (`/vaults/{slug}`)
 - [ ] Share price chart shows data on the vault detail page

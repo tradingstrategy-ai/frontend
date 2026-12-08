@@ -38,11 +38,7 @@ const fontFilePreloadLinks = [
 ];
 
 /** Templates whose LCP element is text set in the preloaded faces. */
-const fontPreloadPathPatterns = [
-	/^\/vaults\/[^/]+$/,
-	/^\/glossary\/[^/]+$/,
-	/^\/blog\/[^/]+$/
-];
+const fontPreloadPathPatterns = [/^\/vaults\/[^/]+$/, /^\/glossary\/[^/]+$/, /^\/blog\/[^/]+$/];
 
 /**
  * `Link` header value for a page's font preloads; empty when the page preloads no fonts.

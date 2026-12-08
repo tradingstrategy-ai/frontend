@@ -43,3 +43,39 @@ test.describe('retired API key sign-up URLs', () => {
 		});
 	}
 });
+
+test.describe('retired DEX market data URLs', () => {
+	test('the blockchain index redirects to the vault chain index', async ({ request }) => {
+		const response = await request.get('/trading-view/blockchains', { maxRedirects: 0 });
+
+		expect(response.status()).toBe(301);
+		expect(response.headers().location).toBe('/vaults/chains');
+	});
+
+	test('a chain overview redirects to the vaults on that chain', async ({ request }) => {
+		const response = await request.get('/trading-view/ethereum', { maxRedirects: 0 });
+
+		expect(response.status()).toBe(301);
+		expect(response.headers().location).toBe('/vaults/chains/ethereum');
+	});
+
+	for (const path of [
+		'/trading-view/exchanges',
+		'/trading-view/trading-pairs',
+		'/trading-view/lending-reserves',
+		'/trading-view/backtesting',
+		'/trading-view/top-list/daily-up',
+		'/trading-view/ethereum/uniswap-v3',
+		'/trading-view/ethereum/uniswap-v3/eth-usdc-fee-5',
+		'/trading-view/ethereum/uniswap-v3/export-data',
+		'/trading-view/ethereum/tokens/0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+		'/trading-view/ethereum/lending/aave-v3/usdc'
+	]) {
+		test(`${path} answers 410 Gone with the site chrome`, async ({ page }) => {
+			const response = await page.goto(path);
+
+			expect(response?.status()).toBe(410);
+			await expect(page.getByRole('navigation').first()).toBeVisible();
+		});
+	}
+});

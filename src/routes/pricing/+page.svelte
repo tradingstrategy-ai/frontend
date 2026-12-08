@@ -383,8 +383,7 @@ history = pd.read_parquet(
 											><span slot="trigger" class="underline">{row.feature}</span><span slot="popup">{row.note}</span
 											></Tooltip
 										>
-										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href built with resolve() in the feature table -->
-									{:else if row.href}<a href={row.href}>{row.feature}</a>{:else}{row.feature}{/if}
+									{:else}{row.feature}{/if}
 								</td>
 								<td class:dash={!row.free}
 									>{#if row.free}<IconCheck />{:else}—{/if}</td
@@ -1054,7 +1053,6 @@ history = pd.read_parquet(
 	.table-wrapper td.dash {
 		color: var(--c-text-ultra-light);
 	}
-	.table-wrapper a,
 	.underline {
 		color: inherit;
 		text-decoration: underline;
