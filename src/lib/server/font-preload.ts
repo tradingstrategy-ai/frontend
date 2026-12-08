@@ -41,9 +41,7 @@ const fontFilePreloadLinks = [
 const fontPreloadPathPatterns = [
 	/^\/vaults\/[^/]+$/,
 	/^\/glossary\/[^/]+$/,
-	/^\/blog\/[^/]+$/,
-	/^\/trading-view\/[^/]+\/tokens\/[^/]+$/,
-	/^\/trading-view\/[^/]+\/[^/]+\/(?!export-data$)[^/]+$/
+	/^\/blog\/[^/]+$/
 ];
 
 /**

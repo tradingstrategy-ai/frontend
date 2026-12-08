@@ -77,7 +77,7 @@ Conversion-focused pricing page for professional DeFi vault market data.
 		{ feature: 'Daily updates', free: true, pro: true },
 		{ feature: 'Equity curves and portfolio metrics', free: true, pro: true },
 		{ feature: 'Community Discord', free: true, pro: true },
-		{ feature: 'DEX price data', free: true, pro: true, href: resolve('/trading-view/backtesting') },
+		{ feature: 'DEX price data', free: true, pro: true },
 		{ feature: 'AI-ready historical data', free: false, pro: true },
 		{ feature: 'Raw data files', free: false, pro: true },
 		{ feature: 'Backtesting framework', free: false, pro: true },
