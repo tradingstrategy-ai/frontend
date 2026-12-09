@@ -1,5 +1,6 @@
 # Weblog of stuff
 
+- Show a notice on DEX market data pages that the data is only updated until 10 December 2026 (2026-12-08).
 - Render logo-based sharing cards on black with padded logos and use short descriptions for protocols and curators (2026-12-02).
 - Lower the default minimum TVL for the Derive vault listing to $500 (2026-12-02).
 - Show K-ratio in the vault returns and period details table with a glossary link (2026-11-22).
