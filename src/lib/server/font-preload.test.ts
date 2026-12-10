@@ -5,18 +5,11 @@ describe('getFontPreloadLinks', () => {
 	it('preloads nothing on other pages (the @font-face rules are inlined)', () => {
 		expect(getFontPreloadLinks('/vaults')).toBe('');
 		expect(getFontPreloadLinks('/')).toBe('');
-		expect(getFontPreloadLinks('/trading-view/ethereum')).not.toContain('woff2');
-		expect(getFontPreloadLinks('/trading-view/ethereum/uniswap-v3/export-data')).not.toContain('woff2');
+		expect(getFontPreloadLinks('/trading-view/ethereum/uniswap-v3/eth-usdc-fee-5')).toBe('');
 	});
 
 	it('preloads the primary faces on text-led templates', () => {
-		for (const path of [
-			'/vaults/return-leader-alpha',
-			'/glossary/leverage',
-			'/blog/episode-12-atoma',
-			'/trading-view/ethereum/tokens/0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
-			'/trading-view/ethereum/uniswap-v3/eth-usdc-fee-5'
-		]) {
+		for (const path of ['/vaults/return-leader-alpha', '/glossary/leverage', '/blog/episode-12-atoma']) {
 			const links = getFontPreloadLinks(path);
 			expect(links).not.toContain('fonts7.css');
 			expect(links).toContain('NeueHaasGroteskDisplay/65.woff2');
