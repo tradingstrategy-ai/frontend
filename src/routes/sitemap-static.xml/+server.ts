@@ -17,7 +17,6 @@ const pages = [
 	'search',
 	'strategies',
 	'vaults/api',
-	'vaults/api/register',
 	'trading-view/backtesting',
 	'trading-view/blockchains',
 	'trading-view/exchanges',
