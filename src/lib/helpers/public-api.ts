@@ -1,11 +1,17 @@
 // Helpers for working with Trading Strategy public APIs
-import { type NumericRange, error } from '@sveltejs/kit';
+import { type NumericRange, error, isHttpError } from '@sveltejs/kit';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { backendUrl } from '$lib/config';
 
 type Params = Record<string, string>;
 
 const controllers: Record<string, AbortController> = {};
+
+/**
+ * Upper bound for one backend request. A backend that accepts the connection but never
+ * answers (e.g. its database is down) would otherwise hold a page render open indefinitely.
+ */
+export const PUBLIC_API_TIMEOUT_MS = 15_000;
 
 /**
  * Fetch data from Trading Strategy backend endpoints
@@ -17,6 +23,7 @@ const controllers: Record<string, AbortController> = {};
  * @param options.abortPrevious abort any pending requests to the same endpoint
  * @param options.schema Standard Schema for response validation (e.g., `z.object({ ... })`)
  * @returns the deserialized and optionally validated JSON payload
+ * @throws a 503 `HttpError` when the backend is unreachable, times out or returns a 5xx
  */
 export async function fetchPublicApi<T = unknown>(
 	fetch: Fetch,
@@ -29,27 +36,35 @@ export async function fetchPublicApi<T = unknown>(
 ): Promise<T> {
 	const { abortPrevious = false, schema } = options ?? {};
 
-	let signal: AbortSignal | undefined = undefined;
+	let abortSignal: AbortSignal | undefined = undefined;
 
 	if (abortPrevious) {
 		controllers[endpoint]?.abort();
 		controllers[endpoint] = new AbortController();
-		signal = controllers[endpoint].signal;
+		abortSignal = controllers[endpoint].signal;
 	}
 
-	const searchParams = new URLSearchParams(params);
+	const timeoutSignal = AbortSignal.timeout(PUBLIC_API_TIMEOUT_MS);
+	const signal = abortSignal ? AbortSignal.any([abortSignal, timeoutSignal]) : timeoutSignal;
+
+	const url = `${backendUrl}/${endpoint}?${new URLSearchParams(params)}`;
 
 	let data: unknown;
 
 	try {
-		const resp = await fetch(`${backendUrl}/${endpoint}?${searchParams}`, { signal });
+		const resp = await fetch(url, { signal });
 		if (!resp.ok) throw await publicApiError(resp);
 		data = await resp.json();
 	} catch (e) {
-		if ((e as Error).name === 'AbortError') return undefined as T;
-		throw e;
+		// superseded by a newer request to the same endpoint (not a timeout)
+		if (abortSignal?.aborted) return undefined as T;
+		if (isHttpError(e)) throw e;
+		// Connection refused, DNS failure, timeout or a non-JSON body: the backend is
+		// unavailable, which is a 503 for the visitor rather than an unexplained 500.
+		const cause = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+		error(503, { message: 'Service Unavailable', stack: [`Error loading data from URL: ${url}`, cause] });
 	} finally {
-		if (!signal?.aborted) delete controllers[endpoint];
+		if (!abortSignal?.aborted) delete controllers[endpoint];
 	}
 
 	// return raw response payload if no validation schema was provided
