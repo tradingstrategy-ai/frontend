@@ -12,7 +12,6 @@
 	import Section from '$lib/components/Section.svelte';
 	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
 	import StrategyTile from 'trade-executor/components/StrategyTile.svelte';
-	import StrategyTvlChart from 'trade-executor/components/StrategyTvlChart.svelte';
 	import ChainFilter, {
 		getChainOptions,
 		parseChainOption,
@@ -28,7 +27,7 @@
 	let pageUrl = $derived(new URL(page.url.pathname, page.url.origin).href);
 
 	let { data } = $props();
-	let { admin, strategies, tvlData } = $derived(data);
+	let { admin, strategies } = $derived(data);
 
 	let chartDateRange = $derived(getStrategyChartDateRange(strategies));
 
@@ -148,12 +147,6 @@
 			</p>
 		{/if}
 	</Section>
-
-	{#if admin}
-		<Section>
-			<StrategyTvlChart {tvlData} />
-		</Section>
-	{/if}
 </main>
 
 <style>
