@@ -9,6 +9,8 @@ import {
 	type HistoricalWeeklyVaultRow
 } from './historical-tvl';
 import { createHistoricalTvlEndpoint } from './historical-tvl-endpoint';
+import { isHistoricalTvlAmmPool } from './historical-tvl-amm';
+import { getIncludeAmm } from './historical-tvl-options';
 import {
 	getHistoricalDailyVaultRows,
 	getHistoricalWeeklyVaultRows,
@@ -27,34 +29,37 @@ import {
 export function createHistoricalTvlChartEndpoint(
 	name: string,
 	build: (rows: HistoricalWeeklyVaultRow[], vaults: TopVaults['vaults'], durationMs: number) => HistoricalTvlPayload,
-	buildSnapshot?: (data: TopVaults) => object
+	buildSnapshot?: (vaults: TopVaults['vaults'], asOf: TopVaults['generated_at']) => object
 ): RequestHandler {
 	const weeklyChart = createWarmCache({
 		name: `${name}-weekly-chart`,
 		refreshIntervalMs: HISTORICAL_TVL_CACHE_TTL_SECONDS * 1000,
-		load: async (_key, fetch) => {
+		load: async (key, fetch) => {
 			const startedAt = performance.now();
 			const topVaults = await getCachedTopVaults(fetch);
-			const { vaults } = topVaults;
+			const vaults =
+				key === '0' ? topVaults.vaults.filter((vault) => !isHistoricalTvlAmmPool(vault)) : topVaults.vaults;
 			const rows =
-				import.meta.env.MODE === 'test' ? getMockWeeklyVaultRows(vaults) : await getHistoricalWeeklyVaultRows();
+				import.meta.env.MODE === 'test'
+					? getMockWeeklyVaultRows(topVaults.vaults)
+					: await getHistoricalWeeklyVaultRows();
 			const payload = {
 				...build(rows, vaults, performance.now() - startedAt),
-				...buildSnapshot?.(topVaults)
+				...buildSnapshot?.(vaults, topVaults.generated_at)
 			};
 			return { payload, compressed: await compressJson(payload) };
 		}
 	});
 
-	const fullChart = createHistoricalTvlEndpoint(`${name}-chart`, async (fetch) => {
+	const fullChart = createHistoricalTvlEndpoint(`${name}-chart`, async (fetch, includeAmm) => {
 		const startedAt = performance.now();
 		const { vaults } = await getCachedTopVaults(fetch);
 		const [weekly, dailyRows] = await Promise.all([
-			weeklyChart.get(fetch),
+			weeklyChart.get(fetch, includeAmm ? '1' : '0'),
 			import.meta.env.MODE === 'test' ? getMockDailyVaultRows(vaults) : getHistoricalDailyVaultRows()
 		]);
 		const durationMs = Math.round(performance.now() - startedAt);
-		const daily = build(dailyRows, vaults, 0);
+		const daily = build(dailyRows, includeAmm ? vaults : vaults.filter((vault) => !isHistoricalTvlAmmPool(vault)), 0);
 		return {
 			...weekly.payload,
 			durationMs,
@@ -66,7 +71,7 @@ export function createHistoricalTvlChartEndpoint(
 	return async (event) => {
 		if (event.url.searchParams.get('resolution') !== 'weekly') return fullChart(event);
 
-		const { compressed } = await weeklyChart.get(event.fetch);
+		const { compressed } = await weeklyChart.get(event.fetch, getIncludeAmm(event.url.searchParams));
 		return compressedJsonResponse(compressed, event.request, `public, max-age=${HISTORICAL_TVL_CACHE_TTL_SECONDS}`);
 	};
 }

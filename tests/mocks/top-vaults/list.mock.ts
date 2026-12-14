@@ -321,7 +321,7 @@ const apexPaginationVaults = Array.from({ length: 128 }, (_, index) =>
 	})
 );
 
-const gmxPool = createTestVault('GMX USDC pool', {
+const gmxPool = createTestVault('GM ETH [WETH-USDC]', {
 	address: '0x2000000000000000000000000000000000000001',
 	chain: 'arbitrum',
 	protocol: 'GMX',

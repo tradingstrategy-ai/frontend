@@ -37,6 +37,11 @@ const GMX_STABLECOIN_SYMBOLS = new Set([
 
 type BenchmarkVault = Pick<VaultInfo, 'flags' | 'chain_id' | 'name' | 'protocol_slug' | 'vault_slug'>;
 
+/** Match stablecoin symbols used in GMX market names, including the Tether ticker variant. */
+export function isGmxStablecoinSymbol(symbol: string): boolean {
+	return GMX_STABLECOIN_SYMBOLS.has(symbol.toLowerCase().replace('₮', 't'));
+}
+
 /**
  * Whether a GMX GM swap pool has two stablecoin assets.
  *
@@ -52,10 +57,11 @@ function isGmxStableStablePool(vault: BenchmarkVault): boolean {
 	const poolName = vault.name.match(/^GM swap \[(.+)]$/)?.[1];
 	if (!poolName) return false;
 
-	const isStablecoin = (token: string) => GMX_STABLECOIN_SYMBOLS.has(token.toLowerCase().replace('₮', 't'));
-
 	return [...poolName].some(
-		(token, index) => token === '-' && isStablecoin(poolName.slice(0, index)) && isStablecoin(poolName.slice(index + 1))
+		(token, index) =>
+			token === '-' &&
+			isGmxStablecoinSymbol(poolName.slice(0, index)) &&
+			isGmxStablecoinSymbol(poolName.slice(index + 1))
 	);
 }
 

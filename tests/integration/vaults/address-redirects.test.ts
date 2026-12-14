@@ -10,8 +10,8 @@ test.describe('vault address URLs', () => {
 		// SvelteKit `resolve()` makes the Location relative to the request path
 		const target = (from: string, location: string) => new URL(location, `http://localhost${from}`).pathname;
 		expect(response.status()).toBe(301);
-		expect(target(`/vaults/${address}`, response.headers().location)).toBe('/vaults/gmx-usdc-pool');
-		expect(target(`/vaults/address/${address}`, viaAddressRoute.headers().location)).toBe('/vaults/gmx-usdc-pool');
+		expect(target(`/vaults/${address}`, response.headers().location)).toBe('/vaults/gm-eth-weth-usdc');
+		expect(target(`/vaults/address/${address}`, viaAddressRoute.headers().location)).toBe('/vaults/gm-eth-weth-usdc');
 	});
 
 	test('keep returning 404 for an unknown address', async ({ request }) => {
