@@ -2,10 +2,10 @@
 	DEX backtesting dataset downloads behind an API key
 -->
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import MetaTags from '$lib/social-card/SocialCardMetaTags.svelte';
 	import { backendUrl, backendInternalUrl } from '$lib/config';
 	import { formatByteUnits, formatNumber } from '$lib/helpers/formatters';
+	import { DEX_DATA_FREEZE_DATE, formatFreezeDate } from '$lib/explorer/data-freeze';
 	import {
 		Alert,
 		Button,
@@ -84,10 +84,8 @@
 		<HeroBanner title="DEX spot data">
 			{#snippet subtitle()}
 				<p>
-					The following datasets are available for historical DEX trading data.
-					<a class="body-link" href={resolve('/vaults/api/register')}
-						>Sign up for a free API key to download the data.</a
-					>
+					The following datasets are available for historical DEX trading data. They are only updated until
+					<time datetime={DEX_DATA_FREEZE_DATE}>{formatFreezeDate()}</time>; later data is not included.
 				</p>
 				<p>
 					Read the documentation
