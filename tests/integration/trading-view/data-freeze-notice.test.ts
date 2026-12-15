@@ -21,6 +21,14 @@ test.describe('DEX data freeze notice', () => {
 		});
 	}
 
+	test('backtesting page states the freeze date instead of offering API key sign-up', async ({ page }) => {
+		await page.goto('/trading-view/backtesting');
+
+		const intro = page.locator('.backtesting-page header');
+		await expect(intro).toContainText('only updated until 10 December 2026');
+		await expect(page.getByRole('link', { name: /sign up/i })).toHaveCount(0);
+	});
+
 	test('is not shown on vault pages', async ({ page }) => {
 		await page.goto('/vaults');
 		await expect(page.locator(notice)).toHaveCount(0);
