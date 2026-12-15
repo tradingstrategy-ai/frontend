@@ -4,10 +4,12 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { createHistoricalTvlEndpoint } from './historical-tvl-endpoint';
 import { HISTORICAL_TVL_CACHE_TTL_SECONDS } from './historical-tvl';
 
-function event(encoding = '') {
+function event(encoding = '', search = '') {
+	const url = new URL(`http://localhost/chart-data${search}`);
 	return {
 		fetch,
-		request: new Request('http://localhost/chart-data', { headers: { 'accept-encoding': encoding } })
+		url,
+		request: new Request(url, { headers: { 'accept-encoding': encoding } })
 	} as RequestEvent;
 }
 
@@ -31,6 +33,20 @@ test('shares one build across concurrent cold-cache requests and caches its resp
 		series: [1, 2]
 	});
 	expect(build).toHaveBeenCalledTimes(1);
+});
+
+test('caches the two AMM inclusion states independently', async () => {
+	const build = vi.fn(async (_fetch: Fetch, includeAmm: boolean) => ({ includeAmm }));
+	const get = createHistoricalTvlEndpoint(endpointName(), build);
+	const [included, excluded, invalid] = await Promise.all([
+		get(event()),
+		get(event('', '?include-amm=0')),
+		get(event('', '?include-amm=invalid'))
+	]);
+	expect(await included.json()).toEqual({ includeAmm: true });
+	expect(await excluded.json()).toEqual({ includeAmm: false });
+	expect(await invalid.json()).toEqual({ includeAmm: true });
+	expect(build).toHaveBeenCalledTimes(2);
 });
 
 test('retries a failed first build after its backoff, not on every request', async () => {

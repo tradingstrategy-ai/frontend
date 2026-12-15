@@ -2,38 +2,44 @@ import { page } from '$app/state';
 import { chartDataUrl } from '$lib/helpers/edge-cache';
 import { fetchHistoricalTvl } from './fetch-historical-tvl';
 import type { HistoricalTvlPayload } from './historical-tvl';
+import { getIncludeAmm, includeAmmParam } from './historical-tvl-options';
 
 /**
- * Request weekly history for All-time and keep daily history once a short range is requested.
+ * Request weekly history for All-time and cache each resolution by AMM inclusion.
  *
  * @param endpoint Resolved chart-data path with its version query parameter.
  */
 export function loadHistoricalTvlChart<T extends HistoricalTvlPayload>(endpoint: string) {
-	const fullUrl = chartDataUrl(endpoint);
-	const weeklyUrl = `${fullUrl}&resolution=weekly`;
-	let weeklyData = $state.raw<T | null>(null);
-	let fullData = $state.raw<T | null>(null);
-	let loadError = $state<{ needsDaily: boolean; message: string } | null>(null);
+	const chartUrl = chartDataUrl(endpoint);
+	let weeklyData = $state.raw<Partial<Record<'0' | '1', T>>>({});
+	let fullData = $state.raw<Partial<Record<'0' | '1', T>>>({});
+	let loadError = $state<{ url: string; message: string } | null>(null);
+	const includeAmm = $derived(getIncludeAmm(page.url.searchParams));
 	const history = $derived(page.url.searchParams.get('history'));
 	const needsDaily = $derived(history === '1y' || history === '3m');
-	const requestedData = $derived(needsDaily ? fullData : (weeklyData ?? fullData));
-	const error = $derived(loadError?.needsDaily === needsDaily ? loadError.message : null);
+	const requestedUrl = $derived(
+		`${chartUrl}${includeAmm === '0' ? `&${includeAmmParam}=0` : ''}${needsDaily ? '' : '&resolution=weekly'}`
+	);
+	const requestedData = $derived(needsDaily ? fullData[includeAmm] : (weeklyData[includeAmm] ?? fullData[includeAmm]));
+	const error = $derived(loadError?.url === requestedUrl ? loadError.message : null);
 
 	$effect(() => {
 		if (requestedData) return;
 
 		const loadDaily = needsDaily;
+		const loadIncludeAmm = includeAmm;
+		const url = requestedUrl;
 		const controller = new AbortController();
-		void fetchHistoricalTvl<T>(loadDaily ? fullUrl : weeklyUrl, controller.signal)
+		void fetchHistoricalTvl<T>(url, controller.signal)
 			.then((payload) => {
 				if (controller.signal.aborted) return;
-				if (loadDaily) fullData = payload;
-				else weeklyData = payload;
+				if (loadDaily) fullData = { ...fullData, [loadIncludeAmm]: payload };
+				else weeklyData = { ...weeklyData, [loadIncludeAmm]: payload };
 			})
 			.catch((error: unknown) => {
 				if (controller.signal.aborted) return;
 				loadError = {
-					needsDaily: loadDaily,
+					url,
 					message: error instanceof Error ? error.message : 'Failed to load chart data.'
 				};
 			});
@@ -46,7 +52,7 @@ export function loadHistoricalTvlChart<T extends HistoricalTvlPayload>(endpoint:
 
 	return {
 		get data() {
-			return requestedData ?? weeklyData;
+			return requestedData ?? weeklyData[includeAmm] ?? null;
 		},
 		get loading() {
 			return !requestedData && !error;

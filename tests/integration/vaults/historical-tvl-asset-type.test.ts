@@ -69,10 +69,68 @@ test('renders the fund and vault chart with navigation and share/history control
 	await expect(page).toHaveURL(/history=3m/);
 	await expect(chart.locator('.chart-summary')).toContainText('As of');
 	expect(requests).toEqual(['weekly', null]);
+	await chart.getByRole('button', { name: 'Vaults', exact: true }).click();
+	const currentTotal = page.locator('[data-asset-type="total"] strong');
+	const initialTotal = Number((await currentTotal.getAttribute('title'))?.replace(/[^0-9]/g, ''));
+	expect(initialTotal).toBeGreaterThan(750_000);
+	const includeAmm = chart.getByRole('checkbox', { name: 'Include AMM pools with non-stablecoin exposure' });
+	await expect(includeAmm).toBeChecked();
+	await includeAmm.uncheck();
+	await expect(page).toHaveURL(/[?&]include-amm=0(?:&|$)/);
+	await expect(chart.locator('.chart-summary')).toContainText('As of');
+	const filteredTotal = new Intl.NumberFormat('en-US', {
+		style: 'currency',
+		currency: 'USD',
+		maximumFractionDigits: 0
+	}).format(initialTotal - 750_000);
+	await expect(currentTotal).toHaveAttribute('title', filteredTotal);
+	expect(requests).toEqual(['weekly', null, null]);
 	await page.reload();
+	await expect(includeAmm).not.toBeChecked();
 	await expect(chart.locator('input[value="market-share"]')).toBeChecked();
 	await expect(chart.locator('input[value="3m"]')).toBeChecked();
 	await expect(chart.locator('.chart-canvas canvas')).toBeVisible({ timeout: 15000 });
+	await expect(chart.getByRole('button', { name: 'Vaults', exact: true })).toHaveAttribute('aria-pressed', 'true');
+	await expect(chart.getByRole('button', { name: 'Tokenised funds', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
 	await expect(chart.locator('.chart-summary')).toContainText('As of');
 	await expect(chart.locator('.chart-summary')).not.toContainText('weekly average');
+	await expect(currentTotal).toHaveAttribute('title', filteredTotal);
+});
+
+test('cancels a superseded AMM request and reuses the loaded chart', async ({ page }) => {
+	await page.goto('/vaults/historical-tvl-asset-type');
+	await waitForHydration(page);
+	const chart = page.getByTestId('vault-scatter-plot');
+	const summary = chart.locator('.chart-summary');
+	await expect(summary).toContainText('weekly average');
+	const initialSummary = await summary.textContent();
+	const requests: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().includes('/historical-tvl-asset-type/chart-data.bin')) requests.push(request.url());
+	});
+
+	const pending = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	await page.route('**/historical-tvl-asset-type/chart-data.bin?*', async (route) => {
+		pending.resolve();
+		await release.promise;
+		// The browser may already have cancelled the intercepted request.
+		await route.continue().catch(() => undefined);
+	});
+	const includeAmm = chart.getByRole('checkbox', { name: 'Include AMM pools with non-stablecoin exposure' });
+	try {
+		await includeAmm.uncheck();
+		await pending.promise;
+		await expect(chart.getByText('Loading historical vault TVL', { exact: false })).toBeVisible();
+		const cancelled = page.waitForEvent('requestfailed', (request) => request.url().includes('include-amm=0'));
+		await includeAmm.check();
+		await cancelled;
+		await expect(summary).toHaveText(initialSummary!);
+		expect(requests).toHaveLength(1);
+	} finally {
+		release.resolve();
+	}
 });

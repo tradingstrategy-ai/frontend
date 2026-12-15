@@ -22,10 +22,11 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { formatUsd } from '$lib/echarts/cumulative-tvl-apy';
 	import { type HistoricalTvlPayload, type HistoricalTvlSeriesBase } from '$lib/echarts/historical-tvl';
+	import { includeAmmParam } from '$lib/echarts/historical-tvl-options';
 	import { type EChartsStatic, loadECharts } from '$lib/echarts/runtime';
 	import { type ParamSchema, deserialiseSearchParams, serialiseSearchParams } from '$lib/helpers/url-search-state';
 	import { chartFontFamily, protocolPalette } from '$lib/scatter-plot/helpers';
-	import { onMount, tick } from 'svelte';
+	import { type Snippet, onMount, tick } from 'svelte';
 
 	interface Props {
 		data: HistoricalTvlPayload<TSeries> | null;
@@ -41,6 +42,7 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 		showSeriesLines?: boolean;
 		seriesColours?: readonly string[];
 		centreSelector?: boolean;
+		beforePlot?: Snippet;
 	}
 
 	type HistoricalTvlChartMode = 'tvl' | 'market-share';
@@ -73,7 +75,8 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 		getSeriesLogoUrl,
 		showSeriesLines = false,
 		seriesColours = protocolPalette,
-		centreSelector = false
+		centreSelector = false,
+		beforePlot
 	}: Props = $props();
 
 	let chartContainer = $state<HTMLDivElement | null>(null);
@@ -111,7 +114,8 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 		return {
 			[searchParamKey]: { type: 'string', defaultValue: '' },
 			[chartModeParamKey]: { type: 'string', defaultValue: 'tvl', options: chartModeOptions },
-			[historyRangeParamKey]: { type: 'string', defaultValue: 'all', options: historyRangeOptions }
+			[historyRangeParamKey]: { type: 'string', defaultValue: 'all', options: historyRangeOptions },
+			[includeAmmParam]: { type: 'string', defaultValue: '1', options: ['0', '1'] }
 		} as ParamSchema;
 	}
 
@@ -121,6 +125,7 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 	let selectedParamValue = $derived(urlState[searchParamKey] ?? '');
 	let chartMode = $derived((urlState[chartModeParamKey] ?? 'tvl') as HistoricalTvlChartMode);
 	let historyRange = $derived((urlState[historyRangeParamKey] ?? 'all') as HistoricalTvlHistoryRange);
+	let includeAmm = $derived(urlState[includeAmmParam] === '1');
 	let effectiveError = $derived(error ?? chartError);
 	let hasSeries = $derived((data?.series.length ?? 0) > 0);
 	let selectedSeriesKeys = $derived(selectedParamValue ? selectedParamValue.split(',').filter(Boolean) : []);
@@ -386,12 +391,7 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 
 	function renderChart() {
 		if (!chartContainer || !echartsApi || dataLoading || error) return;
-
-		if (!data || visibleHistorySeries.length === 0 || visibleWeeks.length === 0) {
-			chartError = 'No historical vault TVL data available.';
-			destroyChart();
-			return;
-		}
+		if (!data || visibleHistorySeries.length === 0 || visibleWeeks.length === 0) return;
 
 		const existingInstance = echartsApi.getInstanceByDom(chartContainer);
 		existingInstance?.dispose();
@@ -590,43 +590,52 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 
 		return () => {
 			cancelled = true;
+			destroyChart();
 		};
 	});
 </script>
 
 <div class="historical-tvl-group-chart standalone-historical-tvl-shell" data-testid="vault-scatter-plot">
-	{#if data && !chartError && hasSeries}
-		<div class="chart-controls">
-			<div class="chart-control-group">
-				<span class="chart-control-label">Chart mode</span>
-				<SegmentedControl
-					name={`${searchParamKey}-historical-tvl-chart-mode`}
-					selected={chartMode}
-					options={chartModeOptions}
-					secondary
-					onchange={({ value }) => setChartMode(value)}
-				>
-					{#snippet children(option)}
-						{chartModeLabels[option as HistoricalTvlChartMode]}
-					{/snippet}
-				</SegmentedControl>
-			</div>
-			<div class="chart-control-group">
-				<span class="chart-control-label">History</span>
-				<SegmentedControl
-					name={`${searchParamKey}-historical-tvl-history-range`}
-					selected={historyRange}
-					options={historyRangeOptions}
-					secondary
-					onchange={({ value }) => setHistoryRange(value)}
-				>
-					{#snippet children(option)}
-						{historyRangeLabels[option as HistoricalTvlHistoryRange]}
-					{/snippet}
-				</SegmentedControl>
-			</div>
+	<div class="chart-controls">
+		<div class="chart-control-group">
+			<span class="chart-control-label">Chart mode</span>
+			<SegmentedControl
+				name={`${searchParamKey}-historical-tvl-chart-mode`}
+				selected={chartMode}
+				options={chartModeOptions}
+				secondary
+				onchange={({ value }) => setChartMode(value)}
+			>
+				{#snippet children(option)}
+					{chartModeLabels[option as HistoricalTvlChartMode]}
+				{/snippet}
+			</SegmentedControl>
 		</div>
-	{/if}
+		<div class="chart-control-group">
+			<span class="chart-control-label">History</span>
+			<SegmentedControl
+				name={`${searchParamKey}-historical-tvl-history-range`}
+				selected={historyRange}
+				options={historyRangeOptions}
+				secondary
+				onchange={({ value }) => setHistoryRange(value)}
+			>
+				{#snippet children(option)}
+					{historyRangeLabels[option as HistoricalTvlHistoryRange]}
+				{/snippet}
+			</SegmentedControl>
+		</div>
+		<label class="chart-control-group amm-filter">
+			<input
+				type="checkbox"
+				checked={includeAmm}
+				onchange={(event) => updateUrl({ [includeAmmParam]: event.currentTarget.checked ? '1' : '0' })}
+			/>
+			<span>Include AMM pools with non-stablecoin exposure</span>
+		</label>
+	</div>
+
+	{@render beforePlot?.()}
 
 	<div class="chart-surface">
 		{#if dataLoading}
@@ -641,6 +650,10 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 		{:else if !hasSeries}
 			<div class="chart-state">
 				<p>No historical vault TVL data available.</p>
+			</div>
+		{:else if visibleHistorySeries.length === 0 || visibleWeeks.length === 0}
+			<div class="chart-state">
+				<p>No historical TVL for the selected {selectorLabelPlural.toLowerCase()}.</p>
 			</div>
 		{:else}
 			<div class="chart-frame">
@@ -728,6 +741,13 @@ Reusable client-side ECharts stacked area chart for historical vault TVL groupin
 	.chart-control-label {
 		color: var(--c-text-light);
 		font: var(--f-ui-xs-medium);
+	}
+
+	.amm-filter {
+		flex-wrap: nowrap;
+		color: var(--c-text);
+		font: var(--f-ui-xs-medium);
+		cursor: pointer;
 	}
 
 	.chart-controls :global(.segmented-control) {
