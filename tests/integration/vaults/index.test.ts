@@ -945,7 +945,7 @@ test.describe('vault index page', () => {
 		await expect(page).toHaveURL(/amm=0/);
 
 		await page.goto('/vaults/all?q=GMX&amm=0');
-		await expect(page.locator('tbody tr.targetable')).toContainText('GMX USDC pool');
+		await expect(page.locator('tbody tr.targetable')).toContainText('GM ETH [WETH-USDC]');
 	});
 
 	test('does not offer the private filter on the whitelisted-vault listing', async ({ page }) => {

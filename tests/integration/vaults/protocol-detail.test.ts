@@ -24,14 +24,14 @@ test.describe('vault protocol detail pages', () => {
 
 		await expect(page).toHaveTitle('GMX pools | APY and TVL | Trading Strategy');
 		await expect(page.getByRole('heading', { name: 'GMX pools', level: 1 })).toBeVisible();
-		const gmxPoolRows = page.locator('tbody tr.targetable').filter({ hasText: 'GMX USDC pool' });
+		const gmxPoolRows = page.locator('tbody tr.targetable').filter({ hasText: 'GM ETH [WETH-USDC]' });
 		await expect(gmxPoolRows).toHaveCount(1);
 		await openFilters(page);
 		await expect(page.getByLabel('AMM', { exact: true })).not.toBeChecked();
 
-		await page.goto('/vaults/gmx-usdc-pool');
+		await page.goto('/vaults/gm-eth-weth-usdc');
 
-		await expect(page).toHaveTitle('GMX USDC pool | GMX pool on Arbitrum One | Trading Strategy');
+		await expect(page).toHaveTitle('GM ETH [WETH-USDC] | GMX pool | Trading Strategy');
 		await expect(page.getByText('About the pool', { exact: true })).toBeVisible();
 		await expect(page.getByText('This pool is running on GMX:', { exact: true })).toBeVisible();
 		await expect(page.getByText('Pool name', { exact: true })).toBeVisible();

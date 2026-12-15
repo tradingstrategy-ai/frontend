@@ -5,5 +5,5 @@ import { buildCurrentAssetTypeTvlSnapshot } from '$lib/echarts/historical-tvl-as
 export const GET = createHistoricalTvlChartEndpoint(
 	'historical-tvl-asset-type',
 	buildHistoricalTvlByAssetTypePayload,
-	({ vaults, generated_at }) => ({ current: buildCurrentAssetTypeTvlSnapshot(vaults, generated_at) })
+	(vaults, asOf) => ({ current: buildCurrentAssetTypeTvlSnapshot(vaults, asOf) })
 );

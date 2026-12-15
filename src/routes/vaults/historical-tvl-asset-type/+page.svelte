@@ -92,33 +92,6 @@ Historical TVL split between tokenised funds and all other vaults.
 	</Section>
 
 	<Section padding="sm" class="chart-section">
-		{#if chartData?.current}
-			<div class="current-tvl" data-testid="asset-type-current-tvl">
-				<p class="snapshot-date">Latest reported TVL · {snapshotDate}</p>
-				<div class="tvl-breakdown">
-					{#each chartData.current.series as series, index (series.key)}
-						<div class="tvl-stat" data-asset-type={series.key}>
-							<span class="stat-label">
-								<span class="stat-swatch" style={`background: ${assetTypeColours[index]}`} aria-hidden="true"></span>
-								{series.label}
-							</span>
-							<strong title={exactUsd.format(series.tvl)}>{compactUsd.format(series.tvl)}</strong>
-							<span class="stat-detail">
-								{(chartData.current.totalTvl > 0 ? (series.tvl / chartData.current.totalTvl) * 100 : 0).toFixed(1)}% of
-								total
-							</span>
-						</div>
-					{/each}
-					<div class="tvl-stat" data-asset-type="total">
-						<span class="stat-label">Total TVL</span>
-						<strong title={exactUsd.format(chartData.current.totalTvl)}
-							>{compactUsd.format(chartData.current.totalTvl)}</strong
-						>
-						<span class="stat-detail">Tokenised funds + vaults</span>
-					</div>
-				</div>
-			</div>
-		{/if}
 		<div class="chart-content">
 			<HistoricalTvlGroupChart
 				data={chartData}
@@ -131,7 +104,39 @@ Historical TVL split between tokenised funds and all other vaults.
 				showSeriesLines
 				seriesColours={assetTypeColours}
 				centreSelector
-			/>
+			>
+				{#snippet beforePlot()}
+					{#if chartData?.current}
+						<div class="current-tvl" data-testid="asset-type-current-tvl">
+							<p class="snapshot-date">Latest reported TVL · {snapshotDate}</p>
+							<div class="tvl-breakdown">
+								{#each chartData.current.series as series, index (series.key)}
+									<div class="tvl-stat" data-asset-type={series.key}>
+										<span class="stat-label">
+											<span class="stat-swatch" style={`background: ${assetTypeColours[index]}`} aria-hidden="true"
+											></span>
+											{series.label}
+										</span>
+										<strong title={exactUsd.format(series.tvl)}>{compactUsd.format(series.tvl)}</strong>
+										<span class="stat-detail">
+											{(chartData.current.totalTvl > 0 ? (series.tvl / chartData.current.totalTvl) * 100 : 0).toFixed(
+												1
+											)}% of total
+										</span>
+									</div>
+								{/each}
+								<div class="tvl-stat" data-asset-type="total">
+									<span class="stat-label">Total TVL</span>
+									<strong title={exactUsd.format(chartData.current.totalTvl)}
+										>{compactUsd.format(chartData.current.totalTvl)}</strong
+									>
+									<span class="stat-detail">Tokenised funds + vaults</span>
+								</div>
+							</div>
+						</div>
+					{/if}
+				{/snippet}
+			</HistoricalTvlGroupChart>
 			<div class="history-note">
 				<p>All-time shows completed weekly averages; 1y and 3m show daily observations.</p>
 				<p>History reflects available observations, so newly tracked vaults can change the totals.</p>
@@ -148,10 +153,6 @@ Historical TVL split between tokenised funds and all other vaults.
 </main>
 
 <style>
-	.current-tvl {
-		margin-bottom: var(--space-xl);
-	}
-
 	.chart-content {
 		display: grid;
 		gap: var(--space-lg);

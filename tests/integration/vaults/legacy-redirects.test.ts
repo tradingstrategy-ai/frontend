@@ -10,7 +10,7 @@ test.describe('legacy chain vault URLs', () => {
 		expect(response.status()).toBe(301);
 		// SvelteKit `resolve()` makes the Location relative to the request path
 		const target = new URL(response.headers().location, 'http://localhost/trading-view/arbitrum/vaults/old-slug');
-		expect(target.pathname).toBe('/vaults/gmx-usdc-pool');
+		expect(target.pathname).toBe('/vaults/gm-eth-weth-usdc');
 	});
 
 	test('redirect an unknown address to the address route', async ({ request }) => {

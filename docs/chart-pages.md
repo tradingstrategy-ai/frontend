@@ -113,6 +113,15 @@ and reuse it when switching between those ranges. For each chart, both responses
 share one warm cache for the weekly aggregation. The endpoint without a
 `resolution` parameter continues to return the combined payload.
 
+All four historical TVL charts include AMM pools by default. Clearing **Include
+AMM pools with non-stablecoin exposure** adds `include-amm=0` to the page and chart
+data URLs. This excludes two-asset GMX pools with at least one non-stablecoin
+asset and YieldBasis crypto/crvUSD positions. Stablecoin-only, same-asset and
+unclassified pools remain included. The filter uses the underlying pool assets
+because the denomination is the unit in which NAV is reported. It applies to
+both historical resolutions and the asset type chart's latest reported TVL.
+Each inclusion state has its own cached response.
+
 The five migrated Plotly/cumulative pages have purpose-built route-local endpoints:
 
 - `yield-risk/chart-data/+server.ts`
