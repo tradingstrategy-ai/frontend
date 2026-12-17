@@ -11,7 +11,12 @@ Displays supplementary vault information, performance, fees, and risk metrics.
 	import Metric from './Metric.svelte';
 	import { resolve } from '$app/paths';
 	import IconWarningFilled from '~icons/local/warning-filled';
-	import { getFormattedLockup, hasInternalisedVaultFees, hasNetVaultFeeInformation } from '$lib/top-vaults/helpers';
+	import {
+		getFormattedLockup,
+		getUnavailableNetReturnReason,
+		hasInternalisedVaultFees,
+		hasNetVaultFeeInformation
+	} from '$lib/top-vaults/helpers';
 	import { formatNumber, formatPercent, formatPercentProfit } from '$lib/helpers/formatters';
 	import { getChainDisplayName } from '$lib/helpers/chain';
 	import {
@@ -268,11 +273,11 @@ Displays supplementary vault information, performance, fees, and risk metrics.
 							</svelte:fragment>
 						</Tooltip>
 					{/snippet}
-					{#snippet noDataCell()}
+					{#snippet noDataCell(reason = MISSING_FEE_TOOLTIP)}
 						<span class="no-data-tooltip">
 							<Tooltip>
 								<span slot="trigger" class="no-data-cell">{NO_DATA_LABEL}</span>
-								<svelte:fragment slot="popup">{MISSING_FEE_TOOLTIP}</svelte:fragment>
+								<svelte:fragment slot="popup">{reason}</svelte:fragment>
 							</Tooltip>
 						</span>
 					{/snippet}
@@ -352,7 +357,7 @@ Displays supplementary vault information, performance, fees, and risk metrics.
 						{#each returnPeriods as period (period.label)}
 							<td>
 								{#if isNetReturnUnavailable(period)}
-									{@render noDataCell()}
+									{@render noDataCell(getUnavailableNetReturnReason(vault) ?? MISSING_FEE_TOOLTIP)}
 								{:else}
 									<Tooltip>
 										<span slot="trigger" class="return-cell">{formatPercentProfit(period.net.annualised)}</span>

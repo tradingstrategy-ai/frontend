@@ -69,6 +69,7 @@ name shows its curator instead of repeating the protocol name.
 		getLockupTooltip,
 		getLifetimeMaxDrawdown,
 		getMonthlyReturn,
+		getUnavailableNetReturnReason,
 		getCuratorLogoUrl,
 		getVaultProtocolDisplayName,
 		getVaultCurrentTvlUsd,
@@ -1022,19 +1023,20 @@ name shows its curator instead of repeating the protocol name.
 	net: T,
 	gross: T,
 	formatter: Formatter<T>,
+	unavailableNetReturnReason: string | null,
 	showAnnualisedTooltip = true,
 	limitedData: { startDate: string; endDate: string; totalDays: number } | null = null,
 	lifetimeData: { startDate: string; endDate: string; totalDays: number } | null = null
 )}
 	{@const value = net ?? gross}
 	{@const capped = showAnnualisedTooltip && typeof value === 'number' && Math.abs(value) > RETURN_TOOLTIP_THRESHOLD}
-	{@const missingFees = net === null && gross !== null}
+	{@const showsGrossFallback = net === null && gross !== null}
 	{#if value === null}
 		---
-	{:else if limitedData || lifetimeData || capped || missingFees}
+	{:else if limitedData || lifetimeData || capped || showsGrossFallback}
 		<Tooltip>
 			<svelte:fragment slot="trigger">
-				<span class:capped-hint={capped}>{formatter(value)}{missingFees ? '*' : ''}</span>
+				<span class:capped-hint={capped}>{formatter(value)}{showsGrossFallback ? '*' : ''}</span>
 			</svelte:fragment>
 			<svelte:fragment slot="popup">
 				{#if limitedData}
@@ -1058,15 +1060,15 @@ name shows its curator instead of repeating the protocol name.
 						returns daily, one sees monthly spikes.
 					</p>
 				{/if}
-				{#if missingFees}
+				{#if showsGrossFallback}
 					<p>
-						Fee information for this protocol is not yet available. The calculation is based on gross profit and fees
-						may apply.
+						{unavailableNetReturnReason ?? 'Fee information for this protocol is not yet available.'} The figure shows gross
+						returns.
 					</p>
 				{/if}
 			</svelte:fragment>
 		</Tooltip>
-	{:else if !missingFees}
+	{:else if !showsGrossFallback}
 		{formatter(net)}
 	{:else}
 		{formatter(gross)}*
@@ -1082,6 +1084,7 @@ name shows its curator instead of repeating the protocol name.
 			values.net,
 			values.gross,
 			formatReturn,
+			getUnavailableNetReturnReason(vault),
 			column.showAnnualisedTooltip,
 			limitedData,
 			lifetimeData

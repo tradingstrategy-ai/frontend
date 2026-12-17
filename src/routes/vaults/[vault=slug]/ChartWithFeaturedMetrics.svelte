@@ -18,6 +18,7 @@ amounts in the denomination's native currency.
 	import { formatDollar, formatNumber, formatPercent, formatTokenAmount } from '$lib/helpers/formatters';
 	import type { TimeSpanKey } from '$lib/charts/time-span';
 	import {
+		getUnavailableNetReturnReason,
 		getVaultCurrentTvlUsd,
 		getVaultDenominationCurrency,
 		getVaultPeakTvlUsd,
@@ -47,6 +48,7 @@ amounts in the denomination's native currency.
 	});
 	let featuredPerformance = $derived(getFeaturedPerformancePeriod(vault, selectedReturnPeriod));
 
+	let unavailableNetReturnReason = $derived(getUnavailableNetReturnReason(vault));
 	let hasNetFeeInformation = $derived(hasNetVaultFeeInformation(vault));
 	let featuredPerformanceReturnMode = $derived(
 		getFeaturedPerformanceReturnMode(hasNetFeeInformation, featuredPerformance.return.net.annualised)
@@ -122,8 +124,8 @@ amounts in the denomination's native currency.
 							<Profitability of={featuredPerformanceReturn} /><span class="gross-indicator">*</span>
 						</span>
 						<svelte:fragment slot="popup">
-							{#if hasNetFeeInformation}
-								Net annualised return data is not available for this period. The calculation is based on gross returns.
+							{#if unavailableNetReturnReason}
+								{unavailableNetReturnReason} The figure shows gross returns.
 							{:else}
 								Fee information for this protocol is not yet available. The calculation is based on gross profit and
 								fees may apply.

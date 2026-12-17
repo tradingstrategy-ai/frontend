@@ -62,6 +62,28 @@ describe('VaultMetrics', () => {
 		expect(screen.getAllByText('12.0%').length).toBeGreaterThan(0);
 	});
 
+	test('explains unavailable Pear net returns when all advertised fees are known', () => {
+		const vault = createTestVault('Emporium Ventures', {
+			protocol: 'Pear',
+			cagr: 0.968,
+			lifetime_return: 0.168,
+			cagr_net: null,
+			lifetime_return_net: null,
+			gross_fees: { fee_mode: 'externalised', management: 0, performance: 0.1, deposit: 0, withdraw: 0.005 },
+			net_fees: { fee_mode: null, management: 0, performance: 0.1, deposit: 0, withdraw: 0.005 }
+		});
+
+		render(VaultMetrics, { props: { vault } });
+		openAllTooltips();
+
+		expect(screen.getAllByText('10.0%').length).toBeGreaterThan(0);
+		expect(screen.getAllByText('0.5%').length).toBeGreaterThan(0);
+		expect(
+			screen.getAllByText(/Pear’s net returns depend on your deposit cost and withdrawal amount/).length
+		).toBeGreaterThan(0);
+		expect(screen.queryByText(MISSING_FEE_TOOLTIP)).not.toBeInTheDocument();
+	});
+
 	test('formats known fee and net return values normally', async () => {
 		const vault = createTestVault('Known fee vault', {
 			one_month_cagr: 0.12,

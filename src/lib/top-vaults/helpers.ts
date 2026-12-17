@@ -810,6 +810,24 @@ export function hasNetVaultFeeInformation(vault: Pick<VaultInfo, 'net_fees'>): b
 	return vault.net_fees?.fee_mode != null;
 }
 
+export function getUnavailableNetReturnReason(
+	vault: Pick<VaultInfo, 'gross_fees' | 'net_fees' | 'protocol_slug'>
+): string | null {
+	const fees = vault.gross_fees;
+
+	// Pear publishes all four rates but leaves the net fee mode unset because
+	// the redemption calculation needs the investor's cost basis and withdrawal amount.
+	const hasAllRates =
+		fees != null && [fees.management, fees.performance, fees.deposit, fees.withdraw].every((rate) => rate != null);
+	if (hasAllRates && vault.protocol_slug === 'pear' && !hasNetVaultFeeInformation(vault)) {
+		return 'Pear’s net returns depend on your deposit cost and withdrawal amount.';
+	}
+	if (hasAllRates || hasNetVaultFeeInformation(vault)) {
+		return 'Net return data is unavailable for this period.';
+	}
+	return null;
+}
+
 /** Human-readable labels and descriptions for each fee mode */
 const feeModeDetails: Record<FeeMode, { label: string; description: string }> = {
 	internalised_skimming: {
