@@ -6,10 +6,14 @@
  * restarting a hung container; see docs/services/frontend.md in the strategies repository.
  *
  * Node includes every environment variable in a report by default, and the container's
- * environment holds every secret. So the exclusion is set here in code, before the signal
- * is enabled, instead of depending on a `--report-exclude-env` flag that a Compose
- * `command` or `NODE_OPTIONS` override could drop.
+ * environment holds every secret. Only the `--report-exclude-env` startup flag leaves them
+ * out of the worker threads' sections as well (Sentry starts one); setting
+ * `process.report.excludeEnv` at runtime covers the main thread only. The Dockerfile sets the
+ * flag in `NODE_OPTIONS`. Without it, reports stay off rather than leak secrets.
  */
-process.report.excludeEnv = true;
-process.report.directory = '/tmp';
-process.report.reportOnSignal = true;
+if (process.report.excludeEnv) {
+	process.report.directory = '/tmp';
+	process.report.reportOnSignal = true;
+} else {
+	console.warn('Diagnostic reports are off: start Node with --report-exclude-env to enable them');
+}

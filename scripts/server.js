@@ -2,7 +2,7 @@
  * Express.js based SvelteKit server-side renderer.
  */
 
-// Keep first: turns on diagnostic reports with environment variables excluded
+// Keep first: turns on diagnostic reports when environment variables are excluded
 import './diagnostic-report.js';
 import { randomBytes } from 'node:crypto';
 import express from 'express';

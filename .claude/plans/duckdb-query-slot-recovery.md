@@ -53,11 +53,11 @@ The rule cannot trip under ordinary load: a healthy query finishes or is interru
 
 ### 4. Answer before Caddy's 20 s timeout
 
-In the `GET` handler of [metrics/+server.ts](../../src/routes/vaults/[vault=vaultId]/metrics/+server.ts), wrap the call in the existing helper: `withDataTimeout(getVaultMetrics(id), 15_000, …)`. The shared query keeps running and fills the cache for the next request. `VaultPriceChart.svelte` retries once after 3 s on a 503, so a slow first request after a restart still draws the chart. Do the same in the other chart-data endpoints only if they show 504s in practice.
+In the `GET` handler of [metrics/+server.ts](../../src/routes/vaults/[vault=vaultId]/metrics/+server.ts), wrap the call in the existing helper: `withDataTimeout(getVaultMetrics(id), 15_000, …)`. The shared query keeps running and fills the cache for the next request. `VaultPriceChart.svelte` retries once after 3 s on a 503, so a slow first request after a restart still draws the chart. The fetch lives in `fetch-vault-metrics.ts` and takes an `AbortSignal`; the chart aborts it when it moves to another vault, so a late answer for the previous vault cannot replace the new vault's data. Do the same in the other chart-data endpoints only if they show 504s in practice.
 
 ### 5. Capture evidence before a manual restart
 
-`scripts/diagnostic-report.js`, imported first by `scripts/server.js`, turns on Node's built-in diagnostic report on `SIGUSR2`. It sets `process.report.excludeEnv` in code before enabling the signal, so the report never contains the environment variables, which hold every secret, and no command-line flag is needed. The report covers the main thread only, not DuckDB's worker threads. Add this to the [frontend operations guide](https://github.com/tradingstrategy-ai/strategies/blob/master/docs/services/frontend.md) in the strategies repository, to run before restarting a jammed container:
+`scripts/diagnostic-report.js`, imported first by `scripts/server.js`, turns on Node's built-in diagnostic report on `SIGUSR2`. The report must not contain the environment variables, which hold every secret. Setting `process.report.excludeEnv` at runtime covers only the main thread, and the worker thread that Sentry starts still lists them. So the Dockerfile sets `NODE_OPTIONS=--report-exclude-env`, and the module enables reports only when that flag is present. The report covers the main thread only, not DuckDB's worker threads. Add this to the [frontend operations guide](https://github.com/tradingstrategy-ai/strategies/blob/master/docs/services/frontend.md) in the strategies repository, to run before restarting a jammed container:
 
 ```shell
 curl -sS --max-time 5 http://127.0.0.1:3000/healthz > healthz.json

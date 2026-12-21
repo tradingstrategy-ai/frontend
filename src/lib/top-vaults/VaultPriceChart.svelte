@@ -29,6 +29,7 @@ so relative performance is comparable on a single axis.
 	import { isPerpetualFuturesVault } from './isPerpetualFuturesVault';
 	import { getVaultAssetType } from './helpers';
 	import { getVaultPriceBenchmarkTokens } from './vault-price-benchmarks';
+	import { fetchVaultMetrics } from './fetch-vault-metrics';
 	import { computeDrawdownSeries, computeMaxDrawdownSeries } from './drawdown';
 	import type { PriceScaleCalculator, SimpleDataItem } from '$lib/charts/types';
 	import {
@@ -132,24 +133,18 @@ so relative performance is comparable on a single axis.
 		}) as ChartSeriesPoint | undefined;
 	}
 
-	async function fetchMetrics(vaultId: string) {
+	async function fetchMetrics(vaultId: string, signal: AbortSignal) {
 		loading = true;
 		chartError = undefined;
 		priceData = undefined;
 		tvlData = undefined;
 		try {
-			let resp = await fetch(`/vaults/${vaultId}/metrics.bin`);
-			// The endpoint answers 503 after 15 s while a cold query carries on and fills its
-			// cache, so one retry usually succeeds
-			if (resp.status === 503) {
-				await new Promise((resolve) => setTimeout(resolve, 3_000));
-				resp = await fetch(`/vaults/${vaultId}/metrics.bin`);
-			}
-			if (!resp.ok) throw new Error(`Vault metrics request failed: ${resp.status}`);
-			const data = await resp.json();
+			const data = await fetchVaultMetrics(vaultId, signal);
+			// The chart has moved to another vault; its own request owns the state now
+			if (signal.aborted) return;
 			priceData = data.price.filter(
-				([timestamp, price]: [number, number | null]) =>
-					Number.isFinite(timestamp) && typeof price === 'number' && Number.isFinite(price)
+				(point): point is [number, number] =>
+					Number.isFinite(point[0]) && typeof point[1] === 'number' && Number.isFinite(point[1])
 			);
 			tvlData = data.tvl;
 			if (!priceData?.length) {
@@ -158,14 +153,17 @@ so relative performance is comparable on a single axis.
 					: 'Share token price data unavailable';
 			}
 		} catch {
+			if (signal.aborted) return;
 			chartError = 'Unable to load share token price data';
 		} finally {
-			loading = false;
+			if (!signal.aborted) loading = false;
 		}
 	}
 
 	$effect(() => {
-		fetchMetrics(vault.id);
+		const controller = new AbortController();
+		fetchMetrics(vault.id, controller.signal);
+		return () => controller.abort();
 	});
 
 	const formatValue = (v: number) => formatTokenAmount(v, 2);

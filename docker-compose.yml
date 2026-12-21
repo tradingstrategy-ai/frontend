@@ -20,9 +20,18 @@ services:
     command: node scripts/server.js
     # Restart node service if it crashes
     restart: unless-stopped
-    # /healthz fails when every DuckDB query slot is stuck, which `/` cannot detect, so an
-    # autoheal container (willfarrell/autoheal on harris2) restarts the frontend. The probe
-    # has its own timeout so a hung server fails it rather than hanging it.
+    # 2026-09-05 incident: a glibc abort in a native addon left node stuck for 15 h dumping a
+    # 600 MB core instead of exiting. core=0 makes SIGABRT kill the process so `restart:`
+    # applies; init gives a real PID 1 that forwards signals (also SIGUSR2 for diagnostic
+    # reports); the health check and autoheal below cover hangs where the process stays alive.
+    init: true
+    ulimits:
+      core: 0
+    # /healthz fails when three of the four DuckDB query slots are stuck, which `/` cannot
+    # detect (2026-12-21 incident), so the autoheal service below restarts the frontend. The
+    # probe has its own timeout so a hung server fails it rather than hanging it. Images
+    # older than the one that added /healthz answer 404 here: deploy and roll back this file
+    # together with the image.
     healthcheck:
       test:
         [
@@ -100,6 +109,18 @@ services:
       # headers only needed if the collector requires an ingestion key. See docs/monitoring.md
       - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_HEADERS
+
+  # Restarts any container labelled autoheal=true once Docker marks it unhealthy.
+  # Docker itself never restarts an unhealthy-but-running container.
+  autoheal:
+    image: willfarrell/autoheal:1.2.0
+    restart: unless-stopped
+    environment:
+      - AUTOHEAL_CONTAINER_LABEL=autoheal
+      - AUTOHEAL_INTERVAL=15
+      - AUTOHEAL_START_PERIOD=90
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
 
 volumes:
   # Single-host persistent cache. `docker compose down -v` deliberately removes it.

@@ -60,4 +60,10 @@ ENV UV_THREADPOOL_SIZE=8
 # timestamps. Set it explicitly instead of relying on the base image's default.
 ENV TZ=UTC
 
+# Keep environment variables, which hold every secret, out of Node diagnostic reports,
+# including the worker threads' sections. scripts/diagnostic-report.js enables reports only
+# when this flag is set. NODE_OPTIONS applies to every node process in the container, and a
+# Compose `command` override cannot drop it. Do not override NODE_OPTIONS in Compose.
+ENV NODE_OPTIONS=--report-exclude-env
+
 CMD ["node", "scripts/server.js"]
