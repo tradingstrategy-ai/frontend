@@ -138,7 +138,13 @@ so relative performance is comparable on a single axis.
 		priceData = undefined;
 		tvlData = undefined;
 		try {
-			const resp = await fetch(`/vaults/${vaultId}/metrics.bin`);
+			let resp = await fetch(`/vaults/${vaultId}/metrics.bin`);
+			// The endpoint answers 503 after 15 s while a cold query carries on and fills its
+			// cache, so one retry usually succeeds
+			if (resp.status === 503) {
+				await new Promise((resolve) => setTimeout(resolve, 3_000));
+				resp = await fetch(`/vaults/${vaultId}/metrics.bin`);
+			}
 			if (!resp.ok) throw new Error(`Vault metrics request failed: ${resp.status}`);
 			const data = await resp.json();
 			priceData = data.price.filter(

@@ -13,9 +13,30 @@ services:
       # Mapped in reverse proxy Caddyfile
       # https://github.com/tradingstrategy-ai/proxy-server/blob/master/Caddyfile
       - '127.0.0.1:${FRONTEND_PORT:-3000}:3000'
-    command: node --require dd-trace/init scripts/server.js
+    # Datadog APM is no longer used (disabled 2026-12-21) and the dd-trace package has been
+    # removed. Re-enabling it needs the package back as well as this command and the DD_
+    # variables below.
+    # command: node --require dd-trace/init scripts/server.js
+    command: node scripts/server.js
     # Restart node service if it crashes
     restart: unless-stopped
+    # /healthz fails when every DuckDB query slot is stuck, which `/` cannot detect, so an
+    # autoheal container (willfarrell/autoheal on harris2) restarts the frontend. The probe
+    # has its own timeout so a hung server fails it rather than hanging it.
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/healthz',{signal:AbortSignal.timeout(5000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 90s
+    labels:
+      - autoheal=true
     # See https://stackoverflow.com/a/67158212/315168
     extra_hosts:
       - 'host.docker.internal:host-gateway'
@@ -67,11 +88,11 @@ services:
       - FRONTEND_HOST_HEADER
       # https://www.npmjs.com/package/@trading-strategy-ai/web-top-node
       - TOP_WEB_API_KEY
-      # Datadog APM env vars
-      - DD_ENV=${DD_ENV:-local}
-      - DD_VERSION=${TS_PUBLIC_FRONTEND_VERSION_TAG}
-      - DD_TRACE_AGENT_URL
-      - DD_DOGSTATSD_URL
+      # Datadog APM env vars: disabled with the dd-trace command above
+      # - DD_ENV=${DD_ENV:-local}
+      # - DD_VERSION=${TS_PUBLIC_FRONTEND_VERSION_TAG}
+      # - DD_TRACE_AGENT_URL
+      # - DD_DOGSTATSD_URL
       # Temporarily set DIAGNOSE=1, recreate the service, then inspect its logs:
       # docker compose up -d --force-recreate frontend && docker compose logs -f frontend
       - DIAGNOSE

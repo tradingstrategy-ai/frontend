@@ -26,7 +26,7 @@
     "test:no-build": "pnpm run test:unit --run && pnpm run test:integration"
   },
   "engines": {
-    "node": "^24.22.1"
+    "node": "^24.24.0"
   },
   "devDependencies": {
     "@csstools/postcss-global-data": "^3.1.0",
@@ -69,7 +69,7 @@
   "dependencies": {
     "@aave/math-utils": "^1.37.1",
     "@aws-sdk/client-s3": "^3.1019.0",
-    "@duckdb/node-api": "1.4.2-r.1",
+    "@duckdb/node-api": "1.5.6-r.2",
     "@opentelemetry/api": "1.9.0",
     "@opentelemetry/api-logs": "0.57.2",
     "@opentelemetry/exporter-logs-otlp-http": "0.57.2",
@@ -90,7 +90,6 @@
     "d3-array": "^3.2.4",
     "d3-time": "^3.1.0",
     "date-fns": "^4.1.0",
-    "dd-trace": "^5.87.0",
     "dequal": "^2.0.3",
     "devalue": "^5.6.3",
     "echarts": "5.6.0",

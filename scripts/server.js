@@ -2,6 +2,8 @@
  * Express.js based SvelteKit server-side renderer.
  */
 
+// Keep first: turns on diagnostic reports with environment variables excluded
+import './diagnostic-report.js';
 import { randomBytes } from 'node:crypto';
 import express from 'express';
 import { createCacheScheduler } from './cache-scheduler.js';

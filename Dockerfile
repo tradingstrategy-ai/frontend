@@ -4,7 +4,7 @@
 # Keep the Node.js version in step with .nvmrc, package.json engines and
 # .github/workflows/javascript.yml. Pinned to the full patch release so security
 # fixes are deliberate and auditable rather than picked up by drift.
-FROM node:24.22.1 AS builder
+FROM node:24.24.0 AS builder
 
 WORKDIR /app
 
@@ -31,7 +31,7 @@ RUN pnpm prune --prod
 #######################################
 # Serve stage
 #######################################
-FROM node:24.22.1-slim
+FROM node:24.24.0-slim
 
 WORKDIR /app
 
@@ -40,6 +40,7 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/build ./build
 # server.js imports these modules at runtime; copy every local module it imports
 COPY --from=builder /app/scripts/server.js ./scripts/server.js
+COPY --from=builder /app/scripts/diagnostic-report.js ./scripts/diagnostic-report.js
 COPY --from=builder /app/scripts/static-cache-control.js ./scripts/static-cache-control.js
 COPY --from=builder /app/scripts/cache-scheduler.js ./scripts/cache-scheduler.js
 COPY --from=builder /app/scripts/check-connectivity.mjs ./scripts/check-connectivity.mjs
@@ -54,5 +55,9 @@ EXPOSE 3000
 # The default value 4
 # http://docs.libuv.org/en/v1.x/threadpool.html
 ENV UV_THREADPOOL_SIZE=8
+
+# All server code assumes UTC: `new Date()` parsing, DuckDB's `current_date` and log
+# timestamps. Set it explicitly instead of relying on the base image's default.
+ENV TZ=UTC
 
 CMD ["node", "scripts/server.js"]

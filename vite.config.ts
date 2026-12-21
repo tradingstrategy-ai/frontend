@@ -110,6 +110,8 @@ export default defineConfig(({ mode }) => {
 		// https://vitest.dev/config/
 		test: {
 			environment: 'jsdom',
+			// Production and CI run in UTC; do the same on developer machines
+			env: { TZ: 'UTC' },
 			globals: true,
 			include: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.{test,spec}.{js,ts}'],
 			restoreMocks: true,
