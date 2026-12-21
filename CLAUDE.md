@@ -88,6 +88,12 @@ pnpm run test:integration # Run integration tests (requires build)
 - `TS_PRIVATE_` prefix for server-only values
 - In git worktrees, copy or symlink ignored local files such as `.env.local` and `data/` from the main checkout before running dev servers; see `.claude/docs/worktree.md`.
 
+**Time zones:**
+
+- Everything runs in UTC: the production container (`ENV TZ=UTC` in the Dockerfile), CI and the unit tests (`test.env.TZ` in `vite.config.ts`). Server code, DuckDB queries (`current_date`) and log timestamps assume it.
+- Never depend on the machine's local time zone. Parse and format dates with UTC methods (`toISOString()`, `getUTC*()`, `Date.UTC()`), and give date strings an explicit `Z` or offset. `new Date('2026-03-16 00:00:00')` is local time and shifts the date east of UTC.
+- In DuckDB, cast to the type you expect (`CAST(... AS DATE)`): `date_trunc` returned `DATE` in 1.4 and `TIMESTAMP` in 1.5.
+
 **Formatting:**
 
 - Prettier for all code formatting

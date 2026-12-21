@@ -23,7 +23,7 @@ jobs:
         uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.22.1
+          node-version: 24.24.0
           cache: pnpm
       - name: Install dependencies
         run: pnpm install
@@ -47,7 +47,7 @@ jobs:
         uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.22.1
+          node-version: 24.24.0
           cache: pnpm
       - name: Install dependencies
         run: pnpm install
@@ -94,7 +94,7 @@ jobs:
         uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.22.1
+          node-version: 24.24.0
           cache: pnpm
       - name: Install dependencies
         run: pnpm install

@@ -66,7 +66,8 @@ export async function getHistoricalWeeklyVaultRows(
 					SELECT
 						id,
 						chain_id,
-						date_trunc('week', day) AS week,
+						-- DuckDB 1.5 returns TIMESTAMP here where 1.4 returned DATE; keep a plain date
+						CAST(date_trunc('week', day) AS DATE) AS week,
 						avg(tvl) AS tvl
 					FROM daily
 					GROUP BY 1, 2, 3
@@ -77,7 +78,7 @@ export async function getHistoricalWeeklyVaultRows(
 					week,
 					tvl
 				FROM weekly
-				WHERE week < date_trunc('week', current_date)
+				WHERE week < CAST(date_trunc('week', current_date) AS DATE)
 				ORDER BY 3, 2, 1
 			`,
 			{ parquetFile: resolvedParquetFile }

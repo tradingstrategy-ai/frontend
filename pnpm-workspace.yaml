@@ -13,17 +13,10 @@ minimumReleaseAgeExclude:
   - svelte
   - svelte-check
 
-ignoredBuiltDependencies:
-  - '@datadog/native-iast-taint-tracking'
-  - '@datadog/native-metrics'
-  - '@datadog/pprof'
-
 onlyBuiltDependencies:
-  - '@datadog/native-appsec'
   - '@reown/appkit'
   - '@sentry/cli'
   - bufferutil
-  - dd-trace
   - esbuild
   - keccak
   - protobufjs

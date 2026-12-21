@@ -24,6 +24,8 @@ See [web-top-node](https://github.com/tradingstrategy-ai/web-top-node).
 
 ## Datadog APM Tracer
 
+> **Disabled on 2026-12-21.** Datadog is no longer used. The `dd-trace` package has been removed, and its start command and the `DD_` variables are commented out in `docker-compose.yml`. The rest of this section describes the old setup for anyone who restores it.
+
 The `frontend` node service includes the Datadog `dd-trace` library to
 capture APM data.
 

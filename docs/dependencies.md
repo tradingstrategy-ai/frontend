@@ -50,4 +50,4 @@ This document lists key dependencies used in the Trading Strategy frontend appli
   CVE-2026-111497 and TLS hostname-verification bypasses); Node 20 was end-of-life and received
   no fix. Server-side `fetch` auto-decompresses Brotli responses, so the runtime patch is the
   only protection for fetched upstream content.
-- Node 26 is blocked until `dd-trace` supports it (`engines.node >=18 <26` as of 5.87).
+- `dd-trace`, which blocked Node 26 (`engines.node >=18 <26` as of 5.87), was removed in December 2026 when Datadog was retired.
