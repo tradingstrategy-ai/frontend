@@ -16,15 +16,14 @@
 	let { post } = $derived(data);
 
 	// The header image is the LCP element on blog posts. It is displayed at the article
-	// column width (48rem max) with a 3:2 crop, so request that crop from the image proxy
-	// instead of the original upload (often >1 MB PNG).
-	const HEADER_IMAGE_WIDTH = 768;
-	const HEADER_IMAGE_HEIGHT = 512;
+	// column width (48rem max) with the same 1:1 crop as the blog roll tiles, so request that
+	// crop from the image proxy instead of the original upload (often >1 MB PNG).
+	const HEADER_IMAGE_SIZE = 768;
 
 	let headerImage = $derived(
 		getBlogImageSrcSet(post.feature_image, {
-			width: HEADER_IMAGE_WIDTH,
-			height: HEADER_IMAGE_HEIGHT,
+			width: HEADER_IMAGE_SIZE,
+			height: HEADER_IMAGE_SIZE,
 			quality: 60,
 			version: post.updated_at
 		})
@@ -50,8 +49,8 @@
 				src={headerImage.src}
 				srcset={headerImage.srcset}
 				sizes="(max-width: 48rem) 100vw, 48rem"
-				width={HEADER_IMAGE_WIDTH}
-				height={HEADER_IMAGE_HEIGHT}
+				width={HEADER_IMAGE_SIZE}
+				height={HEADER_IMAGE_SIZE}
 				fetchpriority="high"
 				decoding="async"
 				alt={post.feature_image_alt ?? post.title}
@@ -94,10 +93,9 @@
 	img {
 		border-radius: var(--radius-sm);
 		width: 100%;
-		aspect-ratio: 1.5;
+		height: auto;
+		aspect-ratio: 1;
 		margin-top: var(--space-md);
-		min-height: 312px;
-		max-height: 400px;
 		object-fit: cover;
 	}
 </style>
