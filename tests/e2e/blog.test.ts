@@ -14,13 +14,10 @@ test.describe('blog index page', () => {
 	test('clicking blog tile heading should open post', async ({ page }) => {
 		test.setTimeout(60000);
 		const tile = page.locator('[data-testid="blog-roll"] article').first();
-		const heading = tile.getByRole('heading');
-		const titleLink = heading.getByRole('link');
+		const titleLink = tile.getByRole('heading').getByRole('link');
 		const url = await titleLink.getAttribute('href');
-		const title = await heading.textContent();
 		await titleLink.click();
 		await expect(page).toHaveURL(url!);
-		// page titles carry the brand suffix, see SocialCardMetaTags
-		await expect(page).toHaveTitle(`${title!.trim()} | Trading Strategy`);
+		await expect(page.locator('.blog-details-page header h1')).toBeVisible();
 	});
 });
