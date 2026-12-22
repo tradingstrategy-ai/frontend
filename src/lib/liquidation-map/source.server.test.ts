@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
+import { createSampleDashboard } from './dashboard-sample';
 import { createSampleFiles } from './sample';
-import { fetchLiquidationMap } from './source.server';
+import { fetchDashboard, fetchLiquidationMap } from './source.server';
 
 const env = vi.hoisted(() => ({}) as Record<string, string | undefined>);
 vi.mock('$env/dynamic/private', () => ({ env }));
@@ -36,4 +37,15 @@ test.each([
 ])('never falls back to simulated data on %s', async (_, respond) => {
 	env.TS_PRIVATE_LIQUIDATION_MAP_URL = 'https://source.test';
 	await expect(fetchLiquidationMap(vi.fn(respond), 'BTC', 'everyone')).rejects.toThrow();
+	await expect(fetchDashboard(vi.fn(respond), 'BTC')).rejects.toThrow();
+});
+
+test('reads the combined exchange data of the selected coin', async () => {
+	const fetch = vi.fn(async () => Response.json(createSampleDashboard('ETH')));
+	expect((await fetchDashboard(fetch, 'ETH')).coin).toBe('ETH');
+	expect(fetch).not.toHaveBeenCalled();
+
+	env.TS_PRIVATE_LIQUIDATION_MAP_URL = 'https://source.test';
+	await fetchDashboard(fetch, 'ETH');
+	expect(fetch).toHaveBeenCalledWith('https://source.test/dashboard/latest/ETH.json', expect.anything());
 });

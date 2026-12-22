@@ -1,14 +1,14 @@
 import type { LiquidationFile, LiquidationMapCoin, TraderGroup, TriggerFile } from './schemas';
 
 /** Invented prices and sizes. Nothing here comes from a market or a trader. */
-const sampleMarkets: Record<LiquidationMapCoin, { mark: number; step: number; size: number }> = {
+export const sampleMarkets: Record<LiquidationMapCoin, { mark: number; step: number; size: number }> = {
 	BTC: { mark: 50_000, step: 10, size: 900_000 },
 	ETH: { mark: 2_000, step: 0.5, size: 500_000 },
 	SOL: { mark: 100, step: 0.02, size: 90_000 }
 };
 
 /** Repeatable pseudo-random numbers (mulberry32), so the server, the tests and screenshots all agree. */
-function createRandom(seed: number) {
+export function createRandom(seed: number) {
 	return () => {
 		seed = (seed + 0x6d2b79f5) | 0;
 		let value = Math.imul(seed ^ (seed >>> 15), 1 | seed);

@@ -1,8 +1,9 @@
 <!--
-Hyperliquid liquidation map: where open positions would be liquidated, and where stops would close them.
+Liquidation dashboard: price with liquidation levels, and activity combined across exchanges.
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Alert from '$lib/components/Alert.svelte';
 	import DataBox from '$lib/components/DataBox.svelte';
@@ -11,24 +12,58 @@ Hyperliquid liquidation map: where open positions would be liquidated, and where
 	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
 	import Timestamp from '$lib/components/Timestamp.svelte';
 	import { formatUsd } from '$lib/echarts/cumulative-tvl-apy';
-	import LiquidationMapChart from '$lib/liquidation-map/LiquidationMapChart.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
+	import DashboardChart from '$lib/liquidation-map/DashboardChart.svelte';
+	import {
+		ALL_EXCHANGES,
+		type Dashboard,
+		type HeatLayer,
+		exchangeName,
+		getExchanges,
+		heatLayers
+	} from '$lib/liquidation-map/dashboard';
 	import { formatLevelPrice, groupLevels, sumLevels } from '$lib/liquidation-map/helpers';
 	import { type TraderGroup, liquidationMapCoins, traderGroups } from '$lib/liquidation-map/schemas';
 	import MetaTags from '$lib/social-card/SocialCardMetaTags.svelte';
 
-	const title = 'Hyperliquid liquidation map';
+	const title = 'Crypto liquidation map';
 	const description =
-		'See the prices where open Hyperliquid positions in BTC, ETH and SOL would be liquidated, and where stop orders would close them.';
+		'BTC, ETH and SOL price with liquidation levels, order books, executed liquidations, open interest and funding combined across exchanges.';
 
 	const groupLabels: Record<TraderGroup, string> = { everyone: 'All traders', profitable: 'Profitable traders' };
-	const ranges = ['5%', '10%', '15%'];
+	const layerLabels: Record<HeatLayer, string> = {
+		levels: 'Liquidation levels',
+		orders: 'Order books',
+		none: 'Price only'
+	};
 	const tableRows = 10;
 
 	let { data } = $props();
 	let { map } = $derived(data);
 
-	let rangeLabel = $state('10%');
-	let range = $derived(Number.parseInt(rangeLabel) / 100);
+	const range = 0.1;
+	let layer = $state<HeatLayer>('levels');
+	let exchange = $state(ALL_EXCHANGES);
+	let dashboard = $state<Dashboard | null>(null);
+	let loadError = $state(false);
+	let exchanges = $derived(dashboard ? getExchanges(dashboard) : []);
+	let markets = $derived(new Set(dashboard?.heat.orderMarkets.map((name) => name.split(':')[0].replace(/spot$/, ''))));
+
+	$effect(() => {
+		const { coin } = map;
+		const controller = new AbortController();
+		dashboard = null;
+		loadError = false;
+		fetch(`${resolve('/liquidation-map/chart-data')}?coin=${coin}`, { signal: controller.signal })
+			.then(async (response) => {
+				if (!response.ok) throw new Error(`Chart data request failed with ${response.status}`);
+				dashboard = await response.json();
+			})
+			.catch(() => {
+				if (!controller.signal.aborted) loadError = true;
+			});
+		return () => controller.abort();
+	});
 	let grouped = $derived(groupLevels(map.levels, map.mark, range));
 	let totals = $derived(sumLevels(grouped.bars));
 	let largest = $derived(
@@ -54,7 +89,7 @@ Hyperliquid liquidation map: where open positions would be liquidated, and where
 	<Section tag="header">
 		<HeroBanner {title}>
 			{#snippet subtitle()}
-				Where open positions would be liquidated, and where stop orders would close them.
+				Price, liquidation levels and trading activity, combined across the largest exchanges.
 			{/snippet}
 		</HeroBanner>
 	</Section>
@@ -83,20 +118,34 @@ Hyperliquid liquidation map: where open positions would be liquidated, and where
 			>
 				{#snippet children(option)}{groupLabels[option as TraderGroup]}{/snippet}
 			</SegmentedControl>
-			<SegmentedControl name="range" options={ranges} bind:selected={rangeLabel} secondary>
-				{#snippet children(option)}±{option}{/snippet}
+			<SegmentedControl name="layer" options={heatLayers} bind:selected={layer} secondary>
+				{#snippet children(option)}{layerLabels[option as HeatLayer]}{/snippet}
 			</SegmentedControl>
+			<label class="exchange">
+				Exchange
+				<select bind:value={exchange}>
+					{#each [ALL_EXCHANGES, ...exchanges] as id (id)}
+						<option value={id}>{exchangeName(id)}</option>
+					{/each}
+				</select>
+			</label>
 		</div>
 
 		<div class="totals">
 			<DataBox label="{map.coin} price" value={formatLevelPrice(map.mark, map.mark / 10_000)} size="sm" />
-			<DataBox label="Longs liquidated below" value={formatUsd(totals.longLiquidations)} size="sm" />
-			<DataBox label="Shorts liquidated above" value={formatUsd(totals.shortLiquidations)} size="sm" />
-			<DataBox label="Stops closing longs" value={formatUsd(totals.longStops)} size="sm" />
-			<DataBox label="Stops closing shorts" value={formatUsd(totals.shortStops)} size="sm" />
+			<DataBox label="Longs liquidated, -10%" value={formatUsd(totals.longLiquidations)} size="sm" />
+			<DataBox label="Shorts liquidated, +10%" value={formatUsd(totals.shortLiquidations)} size="sm" />
+			<DataBox label="Stops closing longs, -10%" value={formatUsd(totals.longStops)} size="sm" />
+			<DataBox label="Stops closing shorts, +10%" value={formatUsd(totals.shortStops)} size="sm" />
 		</div>
 
-		<LiquidationMapChart {map} {range} />
+		{#if dashboard}
+			<DashboardChart data={dashboard} {map} {layer} {exchange} />
+		{:else if loadError}
+			<Alert size="sm" status="error" title="Chart unavailable">The chart data could not be loaded.</Alert>
+		{:else}
+			<div class="loading"><Spinner size="60" /></div>
+		{/if}
 
 		<p class="freshness">
 			{#if !map.sample}
@@ -109,7 +158,7 @@ Hyperliquid liquidation map: where open positions would be liquidated, and where
 		</p>
 
 		<div class="table-wrapper">
-			<h2>Largest liquidation levels</h2>
+			<h2>Largest liquidation levels on Hyperliquid</h2>
 			<table>
 				<thead>
 					<tr>
@@ -140,8 +189,16 @@ Hyperliquid liquidation map: where open positions would be liquidated, and where
 		<div class="notes">
 			<h2>How to read this</h2>
 			<ul>
-				<li>Each bar is the value of open positions that would be liquidated if the price reached that level.</li>
-				<li>This is a ceiling, not a forecast: traders often close or add margin before the price gets there.</li>
+				<li>
+					<strong>Liquidation levels and stops cover Hyperliquid only.</strong> It is the only large exchange that publishes
+					traders' positions. They show what would close if the price got there.
+				</li>
+				<li>
+					<strong>Everything else is combined across exchanges.</strong> Order books come from {[...markets]
+						.map(exchangeName)
+						.join(', ')}. Hover over a panel to see each exchange.
+				</li>
+				<li>Levels are a ceiling, not a forecast: traders often close or add margin before the price gets there.</li>
 				<li>Liquidations and stops overlap, so do not add them together. A stop usually closes a position first.</li>
 				<li>Positions under $10,000 are not included.</li>
 			</ul>
@@ -154,6 +211,28 @@ Hyperliquid liquidation map: where open positions would be liquidated, and where
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.75rem 2rem;
+	}
+
+	.exchange {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		font: var(--f-ui-sm-medium);
+
+		select {
+			padding: 0.5rem 0.75rem;
+			border: 1px solid var(--c-box-4);
+			border-radius: var(--radius-md);
+			color: inherit;
+			background: var(--c-body);
+			font: inherit;
+		}
+	}
+
+	.loading {
+		display: grid;
+		place-items: center;
+		min-height: 600px;
 	}
 
 	.totals {

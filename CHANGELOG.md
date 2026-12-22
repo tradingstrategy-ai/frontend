@@ -1,6 +1,6 @@
 # Weblog of stuff
 
-- Add an unlisted preview of a Hyperliquid liquidation map with simulated data (2026-12-22).
+- Add an unlisted preview of a liquidation dashboard combining several exchanges, with simulated data (2026-12-22).
 - Add a checkbox for AMM pools with non-stablecoin exposure to historical TVL charts (2026-12-14).
 - Show a notice on DEX market data pages that the data is only updated until 10 December 2026 (2026-12-08).
 - Render logo-based sharing cards on black with padded logos and use short descriptions for protocols and curators (2026-12-02).

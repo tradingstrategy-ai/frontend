@@ -1,4 +1,6 @@
 import { env } from '$env/dynamic/private';
+import { type Dashboard, dashboardSchema } from './dashboard';
+import { createSampleDashboard } from './dashboard-sample';
 import { mergeLevels } from './helpers';
 import { createSampleFiles } from './sample';
 import {
@@ -11,6 +13,26 @@ import {
 
 /** The files are rebuilt about every 5 minutes; a slow source must not hold up the page. */
 const TIMEOUT_MS = 5_000;
+
+const getBaseUrl = () => env.TS_PRIVATE_LIQUIDATION_MAP_URL?.replace(/\/$/, '');
+
+async function fetchFile(fetch: typeof globalThis.fetch, dataset: string, coin: LiquidationMapCoin): Promise<unknown> {
+	const response = await fetch(`${getBaseUrl()}/${dataset}/latest/${coin}.json`, {
+		signal: AbortSignal.timeout(TIMEOUT_MS)
+	});
+	if (!response.ok) throw new Error(`${dataset} request failed with ${response.status}`);
+	return response.json();
+}
+
+/**
+ * Load the price history and combined exchange data of one coin. Simulated only when no source is configured.
+ * @param fetch - SvelteKit fetch
+ * @param coin - Coin to load
+ */
+export async function fetchDashboard(fetch: typeof globalThis.fetch, coin: LiquidationMapCoin): Promise<Dashboard> {
+	if (!getBaseUrl()) return createSampleDashboard(coin);
+	return dashboardSchema.parse(await fetchFile(fetch, 'dashboard', coin));
+}
 
 /**
  * Load the latest liquidation and stop levels of one coin.
@@ -27,19 +49,14 @@ export async function fetchLiquidationMap(
 	coin: LiquidationMapCoin,
 	group: TraderGroup
 ): Promise<LiquidationMap> {
-	const baseUrl = env.TS_PRIVATE_LIQUIDATION_MAP_URL?.replace(/\/$/, '');
 	const suffix = group === 'profitable' ? '_profitable' : '';
-
-	async function fetchFile(dataset: string): Promise<unknown> {
-		const response = await fetch(`${baseUrl}/${dataset}${suffix}/latest/${coin}.json`, {
-			signal: AbortSignal.timeout(TIMEOUT_MS)
-		});
-		if (!response.ok) throw new Error(`${dataset} request failed with ${response.status}`);
-		return response.json();
-	}
+	const baseUrl = getBaseUrl();
 
 	const files = baseUrl
-		? await Promise.all([fetchFile('liquidation_map'), fetchFile('trigger_map')]).then(([liquidations, triggers]) => ({
+		? await Promise.all([
+				fetchFile(fetch, `liquidation_map${suffix}`, coin),
+				fetchFile(fetch, `trigger_map${suffix}`, coin)
+			]).then(([liquidations, triggers]) => ({
 				liquidations: liquidationFileSchema.parse(liquidations),
 				triggers: triggerFileSchema.parse(triggers)
 			}))
