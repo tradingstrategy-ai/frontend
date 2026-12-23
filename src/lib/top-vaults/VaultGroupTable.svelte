@@ -290,7 +290,7 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 			:global(:is(th, td)) {
 				width: 16%;
 
-				&:not(:is(.index, .name, .core3_risk, .full_name)) {
+				&:not(:is(.index, .name, .core3_risk, .full_name, .sparkline)) {
 					text-align: right;
 				}
 			}
@@ -564,7 +564,8 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 			}
 
 			&.withoutVaultCount :global(table.datatable.responsive tbody tr td.avg_apy) {
-				margin-inline-start: calc(2.5rem + 0.5rem + 2.75rem);
+				/* take the column the vault count would use, so APY lines up with the name and TVL */
+				grid-column: 2;
 			}
 
 			&.withoutVaultCount :global(table.datatable.responsive tbody tr td.avg_apy::before) {
@@ -642,6 +643,14 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 					width: auto;
 				}
 
+				/* The percentages below add up to 100%, so without an explicit width the rank column collapses
+				   to zero. 3.5rem fits three-digit ranks. Keep every column's width explicit: Chromium also
+				   gives free space to the extra columns implied by the footer's colspan="100". */
+				:global(.index) {
+					width: 3.5rem;
+					max-width: none;
+				}
+
 				:global(.name) {
 					width: 30%;
 				}
@@ -662,7 +671,7 @@ logos, target links, sorting, pagination and the shared responsive card layout.
 
 					:global(.vault-sparkline) {
 						margin-inline: auto;
-						--sparkline-width: 7rem;
+						--sparkline-width: min(7rem, 100%);
 					}
 				}
 

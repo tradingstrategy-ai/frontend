@@ -360,6 +360,50 @@ test.describe('search results page', () => {
 		expect(Math.abs(submitBox!.y + submitBox!.height - (inputBox!.y + inputBox!.height))).toBeLessThanOrEqual(1);
 	});
 
+	for (const width of [1440, 1024, 800]) {
+		test(`keeps ranks, logos and mini price maps in their own columns at ${width}px`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto('/search?q=Savings%20USDS');
+
+			const row = page
+				.locator('tbody tr')
+				.filter({ has: page.locator('td.sparkline .vault-sparkline') })
+				.first();
+			const rank = (await row.locator('td.index').boundingBox())!;
+			const name = (await row.locator('td.name .entity-symbol').boundingBox())!;
+			const cell = (await row.locator('td.sparkline').boundingBox())!;
+			const chart = (await row.locator('.vault-sparkline').boundingBox())!;
+			const table = (await page.locator('table.search-results-table').boundingBox())!;
+			const form = (await page.locator('.search-form').boundingBox())!;
+
+			// wide enough for a three-digit rank, which is drawn by a pseudo-element
+			expect(rank.width).toBeGreaterThanOrEqual(48);
+			expect(name.x).toBeGreaterThanOrEqual(rank.x + rank.width);
+			expect(chart.x).toBeGreaterThanOrEqual(cell.x);
+			expect(chart.x + chart.width).toBeLessThanOrEqual(cell.x + cell.width);
+			// centred under the centred header
+			expect(Math.abs(chart.x + chart.width / 2 - (cell.x + cell.width / 2))).toBeLessThanOrEqual(1);
+			expect(table.x + table.width).toBeLessThanOrEqual(form.x + form.width + 1);
+			await expect(page.locator('th.sparkline')).toHaveCSS('text-align', 'center');
+		});
+	}
+
+	for (const width of [390, 340]) {
+		test(`aligns the mobile card metrics with the result name at ${width}px`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await page.goto('/search?q=Savings%20USDS');
+
+			const row = page.locator('tbody tr').first();
+			const name = (await row.locator('td.name .group-name').boundingBox())!;
+			const apy = (await row.locator('td.avg_apy').boundingBox())!;
+			const tvl = (await row.locator('td.tvl').boundingBox())!;
+
+			expect(Math.abs(apy.x - tvl.x)).toBeLessThanOrEqual(1);
+			expect(Math.abs(apy.x - name.x)).toBeLessThanOrEqual(12);
+			expect(tvl.y).toBeGreaterThanOrEqual(apy.y + apy.height);
+		});
+	}
+
 	test('shows 90-day mini price maps for vaults only on desktop', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/search?q=Savings%20USDS');
