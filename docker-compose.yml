@@ -27,11 +27,23 @@ services:
     init: true
     ulimits:
       core: 0
-    # /healthz fails when three of the four DuckDB query slots are stuck, which `/` cannot
-    # detect (2026-12-21 incident), so the autoheal service below restarts the frontend. The
-    # probe has its own timeout so a hung server fails it rather than hanging it. Images
-    # older than the one that added /healthz answer 404 here: deploy and roll back this file
-    # together with the image.
+    # Docker runs one check per container, so /healthz combines every hang that `/` cannot
+    # detect. It answers 503 when either:
+    #   - three of the four DuckDB query slots are stuck (2026-12-21 incident: vault charts
+    #     failed for five hours while the container stayed healthy), or
+    #   - DNS lookups or file reads hang because native jobs hold every libuv threadpool thread
+    #     (2026-11-19 incident: every server-side fetch and static file failed).
+    # Failed lookups do not count, only hanging ones, so a DNS outage does not cause restarts.
+    # The JSON body names the failed check: curl -s http://127.0.0.1:3000/healthz
+    #
+    # The timeouts are nested, shortest first, so that each layer can report before the next
+    # one gives up: 3 s per threadpool probe (src/lib/server/threadpool-probe.ts), 5 s for the
+    # fetch below, 15 s for Docker. The fetch timeout also fails a server that never answers.
+    # The URL is an IP literal, so the check itself needs no DNS lookup.
+    #
+    # Three failures 30 s apart mark the container unhealthy, and the autoheal service below
+    # then restarts it. Images older than the one that added /healthz answer 404 here: deploy
+    # and roll back this file together with the image.
     healthcheck:
       test:
         [
@@ -57,6 +69,8 @@ services:
       - TS_PUBLIC_SITE_MODE
       - TS_PUBLIC_FRONTEND_VERSION_TAG
       - TS_PUBLIC_BACKEND_URL
+      # Prefer an IP literal here (e.g. http://172.17.0.1:3456) over host.docker.internal:
+      # a hostname costs one dns.lookup per connection on the threadpool, an IP costs nothing.
       - TS_PUBLIC_BACKEND_INTERNAL_URL
       - TS_PUBLIC_SENTRY_DSN
       - TS_PUBLIC_GHOST_CONTENT_API_KEY
