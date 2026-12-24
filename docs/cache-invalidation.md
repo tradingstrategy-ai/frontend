@@ -9,9 +9,6 @@ The frontend uses Cloudflare CDN caching with TTL-based expiration. There is no 
 | Route                                                 | TTL          | Notes                                                                                                                     |
 | ----------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | `/` (landing page)                                    | 30 min       | Vault data, strategies, blog posts                                                                                        |
-| `/trading-view`                                       | 5 min        |                                                                                                                           |
-| `/trading-view/.../[pair]`                            | 30 min       | Trading pair details                                                                                                      |
-| `/trading-view/.../[token]`                           | 30 min       | Token details                                                                                                             |
 | `/blog`, `/blog/[slug]`                               | 5 min        | Ghost CMS content                                                                                                         |
 | `/glossary`                                           | Dynamic      | TTL from server-side cache                                                                                                |
 | Sitemaps (`sitemap*.xml`)                             | 10 min       |                                                                                                                           |
@@ -111,7 +108,7 @@ Purge specific URLs:
 curl -X POST "https://api.cloudflare.com/client/v4/zones/{zone_id}/purge_cache" \
   -H "Authorization: Bearer {api_token}" \
   -H "Content-Type: application/json" \
-  --data '{"files":["https://tradingstrategy.ai/","https://tradingstrategy.ai/trading-view"]}'
+  --data '{"files":["https://tradingstrategy.ai/","https://tradingstrategy.ai/vaults"]}'
 ```
 
 ### Using wrangler (if installed)

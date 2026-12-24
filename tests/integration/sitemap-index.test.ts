@@ -17,9 +17,7 @@ test.describe('sitemap index', () => {
 			'docs/sitemap',
 			'glossary/sitemap',
 			'strategies/sitemap',
-			'blockchains/sitemap',
-			'vaults/sitemap',
-			'exchanges/sitemap'
+			'vaults/sitemap'
 		];
 
 		for (const expected of expectedEntries) {

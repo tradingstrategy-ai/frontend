@@ -77,7 +77,7 @@ Conversion-focused pricing page for professional DeFi vault market data.
 		{ feature: 'Daily updates', free: true, pro: true },
 		{ feature: 'Equity curves and portfolio metrics', free: true, pro: true },
 		{ feature: 'Community Discord', free: true, pro: true },
-		{ feature: 'DEX price data', free: true, pro: true, href: resolve('/trading-view/backtesting') },
+		{ feature: 'DEX price data', free: true, pro: true },
 		{ feature: 'AI-ready historical data', free: false, pro: true },
 		{ feature: 'Raw data files', free: false, pro: true },
 		{ feature: 'Backtesting framework', free: false, pro: true },
@@ -383,8 +383,7 @@ history = pd.read_parquet(
 											><span slot="trigger" class="underline">{row.feature}</span><span slot="popup">{row.note}</span
 											></Tooltip
 										>
-										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href built with resolve() in the feature table -->
-									{:else if row.href}<a href={row.href}>{row.feature}</a>{:else}{row.feature}{/if}
+									{:else}{row.feature}{/if}
 								</td>
 								<td class:dash={!row.free}
 									>{#if row.free}<IconCheck />{:else}—{/if}</td
@@ -1054,7 +1053,6 @@ history = pd.read_parquet(
 	.table-wrapper td.dash {
 		color: var(--c-text-ultra-light);
 	}
-	.table-wrapper a,
 	.underline {
 		color: inherit;
 		text-decoration: underline;

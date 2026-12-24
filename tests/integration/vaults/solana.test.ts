@@ -10,8 +10,3 @@ test('lists Solana vaults and displays the native account with its explorer link
 	await expect(address).toHaveText(account);
 	await expect(page.locator('img[src="/logos/blockchains/solana.svg"]').first()).toBeVisible();
 });
-
-test('keeps Solana token exploration unavailable', async ({ page }) => {
-	const response = await page.goto('/trading-view/solana/tokens');
-	expect(response?.status()).toBe(404);
-});

@@ -25,7 +25,6 @@ test.describe('pricing page', () => {
 		await expect(page.getByRole('heading', { name: 'What changes when you move to Pro' })).toBeVisible();
 		const cell = page.getByRole('cell', { name: 'DEX price data' });
 		await expect(cell).toBeVisible();
-		await expect(cell.getByRole('link')).toHaveAttribute('href', '/trading-view/backtesting');
 	});
 
 	test('Download free sample button navigates to vault datasets page', async ({ page }) => {

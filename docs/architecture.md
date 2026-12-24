@@ -30,7 +30,7 @@ This project uses Svelte 5 with experimental features enabled in `svelte.config.
   - `wallet/` - Web3 wallet integration
   - `helpers/` - Utility functions (formatters, date, financial calculations, etc.)
   - `schemas/` - Zod validation schemas
-  - `explorer/` - Market data exploration features
+  - `explorer/` - Indexing (noindex) rules shared by vault pages and sitemaps
   - `search/` - Server-side vault search
   - `blog/` - Blog/Ghost CMS integration
   - Other feature-specific directories (wizard, breadcrumb, header, etc.)

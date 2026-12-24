@@ -26,16 +26,6 @@ const samples: { path: string; canonical: string; verbatimDescription?: boolean 
 		canonical: '/strategies/trading-strategy-ichiv3-ls-2',
 		verbatimDescription: true
 	},
-	{ path: '/trading-view/ethereum', canonical: '/trading-view/ethereum' },
-	{
-		path: '/trading-view/ethereum/uniswap-v2/eth-usdc?timeBucket=1h',
-		canonical: '/trading-view/ethereum/uniswap-v2/eth-usdc'
-	},
-	{
-		path: '/trading-view/ethereum/tokens/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
-		canonical: '/trading-view/ethereum/tokens/0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
-	},
-	{ path: '/trading-view/ethereum/uniswap-v3', canonical: '/trading-view/ethereum/uniswap-v3' },
 	{ path: '/glossary', canonical: '/glossary' },
 	{ path: '/glossary/leverage', canonical: '/glossary/leverage' },
 	{ path: '/blog', canonical: '/blog' },

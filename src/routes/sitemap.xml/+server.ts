@@ -14,14 +14,10 @@ const sitemaps = [
 	'blog/sitemap.xml',
 	'glossary/sitemap.xml',
 	'strategies/sitemap.xml',
-	'trading-view/blockchains/sitemap.xml',
 	'vaults/sitemap.xml',
 
 	// served by documentation site
-	'docs/sitemap-docs.xml',
-
-	// served by backend
-	'api/sitemap/exchanges/sitemap.xml'
+	'docs/sitemap-docs.xml'
 ];
 
 export function GET({ setHeaders, url }) {
