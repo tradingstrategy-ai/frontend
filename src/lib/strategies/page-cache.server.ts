@@ -9,8 +9,6 @@ import { join } from 'node:path';
 import { env } from '$env/dynamic/private';
 import { parse, stringify } from 'devalue';
 import type { StrategyInfo } from 'trade-executor/models/strategy-info';
-import type { PerformanceData } from 'trade-executor/schemas/utility-types.js';
-import { fetchPublicApi } from '$lib/helpers/public-api';
 import { yamlStrategies } from '$lib/strategies/yaml/loader';
 import { compareStrategiesForFrontend } from '$lib/strategies/sort';
 import { toListingStrategy } from '$lib/strategies/yaml/adapter';
@@ -25,7 +23,6 @@ const CACHE_FILE_NAME = 'strategies-page.devalue';
 
 type StrategiesVariant = {
 	strategies: StrategyInfo[];
-	tvlData?: PerformanceData;
 };
 
 type StrategiesPageCacheSnapshot = {
@@ -160,16 +157,6 @@ function createCredentialNeutralFetch(fetch: Fetch): Fetch {
 	}) as Fetch;
 }
 
-async function fetchTvlData(fetch: Fetch) {
-	try {
-		const data = await fetchPublicApi<{ strategies_tvl?: PerformanceData }>(fetch, 'impressive-numbers');
-		return data.strategies_tvl;
-	} catch (error) {
-		console.warn(`[strategies-cache] Rendering admin data without TVL (${safeError(error)}).`);
-		return undefined;
-	}
-}
-
 async function getYamlStrategies(fetch: Fetch): Promise<StrategyInfo[]> {
 	const configs = [...yamlStrategies.values()];
 	if (!configs.length) return [];
@@ -192,10 +179,9 @@ function prepareStrategies(strategies: StrategyInfo[]) {
 
 async function buildSnapshot(fetch: Fetch): Promise<StrategiesPageCacheSnapshot> {
 	const neutralFetch = createCredentialNeutralFetch(fetch);
-	const [apiStrategies, yamlStrategiesList, tvlData] = await Promise.all([
+	const [apiStrategies, yamlStrategiesList] = await Promise.all([
 		getAllStrategies(neutralFetch),
-		getYamlStrategies(neutralFetch),
-		fetchTvlData(neutralFetch)
+		getYamlStrategies(neutralFetch)
 	]);
 	const liveOnly = (strategy: StrategyInfo) => strategy.tags?.includes('live');
 
@@ -205,7 +191,7 @@ async function buildSnapshot(fetch: Fetch): Promise<StrategiesPageCacheSnapshot>
 		public: {
 			strategies: prepareStrategies([...apiStrategies.filter(liveOnly), ...yamlStrategiesList.filter(liveOnly)])
 		},
-		admin: { strategies: prepareStrategies([...apiStrategies, ...yamlStrategiesList]), tvlData }
+		admin: { strategies: prepareStrategies([...apiStrategies, ...yamlStrategiesList]) }
 	};
 }
 

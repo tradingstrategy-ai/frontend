@@ -2,7 +2,7 @@
 	Trading data overview and programmatic-access page.
 -->
 <script lang="ts">
-	import { formatAmount, formatByteUnits } from '$lib/helpers/formatters';
+	import { formatAmount } from '$lib/helpers/formatters';
 	import heroImage from '$lib/assets/illustrations/data-cloud-1.svg?raw';
 	import { Button, ContentCard, ContentCardsSection, ContentCardsTemplate, HeroBanner } from '$lib/components';
 	import IconBacktesting from '~icons/local/backtesting';
@@ -14,7 +14,7 @@
 	import { chains } from '$lib/helpers/chain';
 
 	let { data } = $props();
-	let { impressiveNumbers, topVaultCount } = $derived(data);
+	let { topVaultCount } = $derived(data);
 
 	let chainCount = new Set(chains.map((chain) => chain.slug)).size;
 </script>
@@ -78,11 +78,6 @@
 				Download historical OHLCV data for backtesting your trading algorithms. Liquidity information is available for
 				calculating past slippage. Datasets are served in Parquet file format.
 			</p>
-			{#if impressiveNumbers}
-				<p>
-					Currently providing <strong>{formatByteUnits(impressiveNumbers.database_size)}</strong> of data.
-				</p>
-			{/if}
 			<Button slot="cta" label="Download datasets" />
 		</ContentCard>
 
