@@ -1,5 +1,6 @@
 # Weblog of stuff
 
+- Limit concurrent image processing and extend `/healthz` to restart the site when DNS lookups or file reads hang (2026-12-24).
 - Add a checkbox for AMM pools with non-stablecoin exposure to historical TVL charts (2026-12-14).
 - Show a notice on DEX market data pages that the data is only updated until 10 December 2026 (2026-12-08).
 - Render logo-based sharing cards on black with padded logos and use short descriptions for protocols and curators (2026-12-02).
