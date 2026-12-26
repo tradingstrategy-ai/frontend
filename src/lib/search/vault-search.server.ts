@@ -153,6 +153,7 @@ function buildIndex(topVaults: TopVaults, stablecoins: StablecoinMetadata[]): In
 			},
 			[
 				vault.vault_slug,
+				vault.short_description,
 				address,
 				vault.address,
 				vault.share_token,

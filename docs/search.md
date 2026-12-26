@@ -10,7 +10,7 @@ Search is available from the desktop navigation, the compact mobile navigation, 
 
 The server-only index in `src/lib/search/vault-search.server.ts` creates records for:
 
-- vaults, including case-insensitive contract-address matching;
+- vaults, including short descriptions and case-insensitive contract-address matching;
 - curators;
 - protocols;
 - stablecoins;
@@ -18,6 +18,8 @@ The server-only index in `src/lib/search/vault-search.server.ts` creates records
 - strategy categories.
 
 Blacklisted vaults remain findable but are shown as the distinct **Blacklisted vault** type, with a struck-through name. Relevance-based searches place them after non-blacklisted matches. Vault names show the first eight hexadecimal digits of the address after `0x`.
+
+Vault short descriptions use the same normalised substring matching as other vault fields. A TVL-sorted search can therefore show a vault that matches through its description ahead of one that matches by name.
 
 Every result provides a name, entity type, one-month APY, latest TVL, canonical destination and logo URL. Curator, protocol, stablecoin and chain metrics use eligible, non-blacklisted vaults and USD-normalised TVL. Their one-month APY is TVL-weighted and excludes invalid or extreme values through the same helper used by vault listings.
 
