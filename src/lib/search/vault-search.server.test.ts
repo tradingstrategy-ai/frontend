@@ -57,6 +57,26 @@ describe('vault search', () => {
 		});
 	});
 
+	test('finds a vault by its short description', async () => {
+		const vault = createTestVault('HYPE++', {
+			protocol: 'D2 Finance',
+			short_description: 'D2 Alpha Strategies is an actively managed vault.'
+		});
+		mocks.getCachedTopVaults.mockResolvedValue({
+			generated_at: '2026-09-05T00:00:00.000Z',
+			vaults: [vault],
+			core3_protocols: {},
+			curators: {},
+			categories: {}
+		} satisfies TopVaults);
+
+		const response = await searchVaultEntities(vi.fn() as unknown as Fetch, 'D2 Alpha Strategies');
+
+		expect(response.results).toHaveLength(1);
+		expect(response.results[0]).toMatchObject({ entityType: 'vault', name: 'HYPE++', vaultId: vault.id });
+		expect(response.results[0]).not.toHaveProperty('searchTerms');
+	});
+
 	test('can order matching vaults by latest TVL', async () => {
 		mocks.getCachedTopVaults.mockResolvedValue({
 			generated_at: '2026-09-03T00:00:00.000Z',
@@ -173,7 +193,7 @@ describe('vault search', () => {
 			});
 		});
 
-		test('hides unknown categories and does not index descriptions', async () => {
+		test('hides unknown categories and does not index category descriptions', async () => {
 			for (const query of ['Unknown strategy', 'Momentum']) {
 				const response = await searchVaultEntities(vi.fn() as unknown as Fetch, query);
 				expect(response.results).toEqual([]);
