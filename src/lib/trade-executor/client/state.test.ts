@@ -17,7 +17,7 @@ const networkError = () => {
 const invalidJson = () => new Response('{"created_at": 1', { status: 200 });
 
 function mockFetch(...answers: (() => Response)[]) {
-	return vi.fn(async () => answers.shift()!());
+	return vi.fn<Fetch>(async () => answers.shift()!());
 }
 
 describe('getStrategyState', () => {
@@ -44,6 +44,12 @@ describe('getStrategyState', () => {
 		const fetch = mockFetch(first);
 		await expect(getStrategyState(fetch, id, retry)).rejects.toThrow();
 		expect(fetch).toHaveBeenCalledTimes(1);
+	});
+
+	test('asks the executor before reusing a cached state', async () => {
+		const fetch = mockFetch(ok);
+		await getStrategyState(fetch, id);
+		expect(fetch).toHaveBeenCalledWith('https://executor.test/state', { cache: 'no-cache' });
 	});
 
 	test('does not retry by default', async () => {

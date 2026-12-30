@@ -10,7 +10,10 @@ export async function getRawStrategyState(fetch: Fetch, strategyId: string) {
 	const url = `${strategy.url}/state`;
 	let resp;
 	try {
-		resp = await fetch(url);
+		// The executor sends `Last-Modified` without a cache policy, so a browser could reuse an old state
+		// that disagrees with the server-rendered page. `no-cache` makes it ask first; an unchanged state
+		// is answered with an empty 304.
+		resp = await fetch(url, { cache: 'no-cache' });
 	} catch (e) {
 		const stack = [`Error loading data from URL: ${url}`, (e as Error).message];
 		error(503, { message: 'Service Unavailable', stack });

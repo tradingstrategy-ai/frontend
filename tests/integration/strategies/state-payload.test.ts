@@ -76,7 +76,7 @@ test('the page survives one failed state download', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Performance', exact: true })).toBeVisible();
 });
 
-test('hydration follows a position that closed after server rendering', async ({ page }) => {
+test('hydration navigates away from a position that closed after server rendering', async ({ page }) => {
 	const { open_positions, closed_positions } = stateMock.body.portfolio;
 	const { '64': closing, ...stillOpen } = open_positions;
 	const portfolio = {

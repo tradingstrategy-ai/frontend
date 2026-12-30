@@ -53,6 +53,8 @@ fields a page renders. None of them covered the strategy state.
   or a state that fails validation. A lasting failure still ends in a 503.
 - **The browser can read a newer state than the server did.** Values and rows update on hydration, and a
   position that has just closed redirects to its new address.
+- **The browser could reuse an old cached state**, which the embedded copy ruled out. It now revalidates
+  the file on every request; an unchanged file is answered with an empty 304.
 - **`DIAGNOSE=1` no longer logs the server's `/state` request**, because the global `fetch` bypasses
   `handleFetch`. `docs/docker.md` says so.
 
@@ -81,6 +83,7 @@ release and the documentation of the `DIAGNOSE` exception. It agreed that per-pa
 state cache belong in a separate change.
 
 `gpt-6.2-sol` reviewed the code the same day. Applied: stricter retry and download tests, a page without a
-live RPC call in the HTML test, and exact retry wording. Not applied: rendering a position at both its old
-and new address, to prevent a redirect loop when the server reads an older state than the browser. Both
-read the same uncached executor file, so the server's next read is at least as new.
+live RPC call in the HTML test, and exact retry wording. It also warned about a redirect loop when the
+server and the browser disagree on whether a position is open. The server reads the live file, but its
+follow-up showed that a browser could reuse a cached `/state`, because the executor sends `Last-Modified`
+and no cache policy. The state is therefore requested with `cache: 'no-cache'`.
