@@ -102,6 +102,21 @@ against the Vite development server and compare the navigation entry's
 `transferSize`. Development-server timing includes variable upstream data fetches,
 so treat document transfer size as the reliable signal for frontend-only changes.
 
+## Strategy state file
+
+Strategy pages read the executor's `/state` file: 58 MB of JSON for `hyper-ai` on 2026-12-30, 3.2 MB
+as Brotli. SvelteKit copies every response that a universal `load` reads through its own `fetch` into
+the HTML as a `<script data-sveltekit-fetched>` element, so that hydration does not request it again.
+For the state file this made the `hyper-ai` performance page 64 MB of HTML (4.9 MB transferred).
+
+The strategy `+layout.ts` therefore fetches `/state` with `globalThis.fetch` on the server. The HTML is
+still rendered from the state, and the browser downloads the compressed file from the executor.
+Pages stay visible while it loads, but hydrate only once it has been parsed. If the
+browser cannot download the file, the performance and position pages change to a 503 error.
+
+Use the same approach, or a server-only `load` that returns just the rendered fields, for any other
+large response. `tests/integration/strategies/state-payload.test.ts` guards the strategy pages.
+
 ## Enabling early hint testing
 
 https://blog.cloudflare.com/early-hints/#testing-early-hints-with-web-page-test
