@@ -9,6 +9,17 @@ import { blockNumber, chainId, count, decimal, hexString, hexEncodedData, unixTi
 
 export const blockchainTransactionType = z.enum(['hot_wallet', 'enzyme_vault', 'lagoon_vault', 'simulated']);
 
+/**
+ * Transaction hash, normalised to the `0x`-prefixed form that explorer links need.
+ *
+ * State files can hold the hash of a recovered vault claim without the prefix, as seen in
+ * `defi-ecosystem-vault` on 2026-12-30. The executor does not rewrite hashes it has already saved.
+ */
+const transactionHash = z.preprocess(
+	(value) => (typeof value === 'string' && /^[0-9a-fA-F]{64}$/.test(value) ? `0x${value}` : value),
+	hexString
+);
+
 export const blockchainAssetDeltaSchema = z.object({
 	asset: hexString,
 	raw_amount: decimal
@@ -23,7 +34,7 @@ export const blockchainTransactionSchema = z.object({
 	transaction_args: hexEncodedData.nullish(),
 	wrapped_function_selector: z.string().nullish(),
 	wrapped_args: hexEncodedData.nullish(),
-	tx_hash: hexString.nullish(),
+	tx_hash: transactionHash.nullish(),
 	nonce: count,
 	details: z.record(z.string(), z.any()).nullish(),
 	signed_bytes: hexString.nullish(),

@@ -6,6 +6,7 @@
  *
  */
 import type { TradingPairIdentifier } from '../schemas/identifier';
+import { getChainDisplayName } from '$lib/helpers/chain';
 
 const kindShortLabels = {
 	spot_market_hold: 'spot',
@@ -15,7 +16,8 @@ const kindShortLabels = {
 	lending_protocol_long: 'long',
 	vault: 'vault',
 	cash: 'cash',
-	exchange_account: 'exchange'
+	exchange_account: 'exchange',
+	cctp_bridge: 'CCTP bridge'
 } as const;
 
 export const createTradingPairInfo = <T extends TradingPairIdentifier>(base: T) => ({
@@ -49,6 +51,9 @@ export const createTradingPairInfo = <T extends TradingPairIdentifier>(base: T) 
 				return quote.token_symbol;
 			case 'vault':
 				return this.other_data?.vault_name ?? base.token_symbol;
+			case 'cctp_bridge':
+				// both sides are USDC; the base asset is on the chain the capital was moved to
+				return `${base.token_symbol} on ${getChainDisplayName(base.chain_id)}`;
 			case 'exchange_account': {
 				const name = this.exchange_name ?? this.other_data?.exchange_protocol;
 				const displayName = name ? name.charAt(0).toUpperCase() + name.slice(1) : '<Unknown exchange>';

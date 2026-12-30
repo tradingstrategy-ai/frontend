@@ -1,3 +1,6 @@
+<!--
+Individual trade page of a strategy position.
+-->
 <script lang="ts">
 	import { formatBPS } from 'trade-executor/helpers/formatters';
 	import {
@@ -7,7 +10,7 @@
 		formatPriceDifference,
 		formatTimeDiffMinutesSeconds
 	} from '$lib/helpers/formatters';
-	import { getExplorerUrl } from '$lib/helpers/chain';
+	import { getChain, getExplorerUrl } from '$lib/helpers/chain';
 	import Alert from '$lib/components/Alert.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import DataBadge from '$lib/components/DataBadge.svelte';
@@ -69,7 +72,11 @@
 				<li>Failure reason: <i>{trade.failedTx?.revert_reason ?? 'unknown'}</i></li>
 				{#if trade.failedTx?.tx_hash}
 					<li>
-						<a href={getExplorerUrl(chain, trade.failedTx.tx_hash)} target="_blank" rel="external noreferrer">
+						<a
+							href={getExplorerUrl(getChain(trade.failedTx.chain_id ?? chain.id), trade.failedTx.tx_hash)}
+							target="_blank"
+							rel="external noreferrer"
+						>
 							View transaction
 							<span class="hash-wrapper"><HashAddress address={trade.failedTx.tx_hash} /></span>
 						</a>
