@@ -2,7 +2,7 @@
 Individual strategy position page.
 -->
 <script lang="ts">
-	import { getExplorerUrl } from '$lib/helpers/chain';
+	import { getChain, getExplorerUrl } from '$lib/helpers/chain';
 	import { Alert, Button, HashAddress, PageHeading, Section } from '$lib/components';
 	import { getExchangeAccountInfo } from 'trade-executor/helpers/exchange-account';
 	import TradeTable from './TradeTable.svelte';
@@ -25,7 +25,7 @@ Individual strategy position page.
 			: position.pricingPair.info_url
 	);
 	let hyperliquidVaultUrl = $derived(
-		isVaultPosition && strategy.on_chain_data.chain_id === 9999
+		isVaultPosition && position.pair.base.chain_id === 9999
 			? `https://app.hyperliquid.xyz/vaults/${position.pair.pool_address}`
 			: undefined
 	);
@@ -93,7 +93,7 @@ Individual strategy position page.
 		{/if}
 
 		{#if position.frozen && position.freezeReason}
-			{@const { tradeId, revertReason, txHash } = position.freezeReason}
+			{@const { chainId, tradeId, revertReason, txHash } = position.freezeReason}
 			<Alert size="sm" status="error" title="This position is currently in an error state">
 				<ul class="error-details">
 					<li>Failure reason: <i>{revertReason}</i></li>
@@ -101,12 +101,14 @@ Individual strategy position page.
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- relative link within the current position route -->
 						<a href={`./${position.position_id}/trade-${tradeId}`}>View failed trade #{tradeId}</a>
 					</li>
-					<li>
-						<a href={getExplorerUrl(chain, txHash)} target="_blank" rel="external noreferrer">
-							View transaction
-							<span class="hash-wrapper"><HashAddress address={txHash} /></span>
-						</a>
-					</li>
+					{#if txHash}
+						<li>
+							<a href={getExplorerUrl(getChain(chainId ?? chain.id), txHash)} target="_blank" rel="external noreferrer">
+								View transaction
+								<span class="hash-wrapper"><HashAddress address={txHash} /></span>
+							</a>
+						</li>
+					{/if}
 				</ul>
 			</Alert>
 		{/if}

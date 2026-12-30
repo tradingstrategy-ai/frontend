@@ -189,3 +189,22 @@ describe('a credit position trade', () => {
 		});
 	});
 });
+
+describe('a CCTP bridge position trade', () => {
+	const pair: TradingPairIdentifier = {
+		base: { ...USDC, chain_id: 999 },
+		quote: { ...USDC, chain_id: 42161 },
+		pool_address: '0x234',
+		kind: 'cctp_bridge'
+	};
+
+	test('should name the destination chain and the bridge direction', () => {
+		const tradeInfo = createTradeInfo(tradeExecutionSchema.parse({ ...partialRawTrade, pair }));
+		expect(tradeInfo.pair.symbol).toBe('USDC on HyperEVM');
+		expect(tradeInfo.pair.kindShortLabel).toBe('CCTP bridge');
+		expect(tradeInfo.actionLabel).toBe('Bridge out USDC');
+
+		tradeInfo.planned_quantity = -1;
+		expect(tradeInfo.actionLabel).toBe('Bridge back USDC');
+	});
+});

@@ -380,6 +380,7 @@ The current custom strategy SVGs are:
 - `static/avatars/hyper-ai.svg`
 - `static/avatars/lighter-ai.svg`
 - `static/avatars/lix.svg`
+- `static/avatars/defi-ecosystem-vault.svg`
 
 These follow a shared pattern:
 

@@ -103,14 +103,14 @@ export async function getTokenBalance(config: Config, parameters: GetTokenBalanc
 	return { address: token, decimals, symbol, label, value } as TokenBalance;
 }
 
-export function isBridgedUSDC(address: Address) {
+export function isBridgedUSDC(address: string) {
 	return [
 		'0x2791bca1f2de4661ed88a30c99a7a9449aa84174', // Polygon
 		'0xff970a61a04b1ca14834a43f5de4533ebddb5cc8' // Arbitrum One
 	].includes(address.toLowerCase());
 }
 
-export function getTokenLabel(symbol: string | undefined, address: Address) {
+export function getTokenLabel(symbol: string | undefined, address: string) {
 	return symbol === 'USDC' && isBridgedUSDC(address) ? 'USDC.e' : symbol;
 }
 

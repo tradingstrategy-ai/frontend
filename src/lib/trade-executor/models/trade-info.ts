@@ -99,6 +99,15 @@ export const createTradeInfo = <T extends TradeExecution>(base: T) => ({
 			}[dir];
 		}
 
+		// Bridge labels; see `get_action_verb` in trade.py
+		if (this.pair.kind === 'cctp_bridge') {
+			return {
+				[TradeDirections.Enter]: 'Bridge out',
+				[TradeDirections.Exit]: 'Bridge back',
+				[TradeDirections.Unknown]: 'Unknown'
+			}[dir];
+		}
+
 		// All other trade types
 		return {
 			[TradeDirections.Enter]: 'Buy',

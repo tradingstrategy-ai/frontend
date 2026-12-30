@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Vault ecosystem portfolio logo</title>
+  <desc id="desc">A large vault door with a smaller badge of three linked nodes inset inside a rounded square, for a portfolio that allocates to vaults across several chains.</desc>
+  <defs>
+    <radialGradient id="bg-glow" cx="50%" cy="36%" r="74%">
+      <stop offset="0" stop-color="#2f2c28" />
+      <stop offset="1" stop-color="#181715" />
+    </radialGradient>
+    <radialGradient id="inner-glow" cx="50%" cy="30%" r="70%">
+      <stop offset="0" stop-color="#35322d" stop-opacity="0.95" />
+      <stop offset="1" stop-color="#121110" stop-opacity="0.92" />
+    </radialGradient>
+    <linearGradient id="metal-gradient" x1="0.18" y1="0.12" x2="0.84" y2="0.92" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="0.6" stop-color="#ebe8e3" />
+      <stop offset="1" stop-color="#b8b2a8" />
+    </linearGradient>
+    <linearGradient id="square-gradient" x1="0.18" y1="0.14" x2="0.84" y2="0.88" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#3a3631" />
+      <stop offset="1" stop-color="#161513" />
+    </linearGradient>
+    <filter id="main-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="26" stdDeviation="24" flood-color="#000000" flood-opacity="0.35" />
+    </filter>
+    <filter id="square-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="22" stdDeviation="18" flood-color="#000000" flood-opacity="0.4" />
+    </filter>
+  </defs>
+
+  <circle cx="540" cy="540" r="540" fill="url(#bg-glow)" />
+  <circle cx="540" cy="540" r="396" fill="url(#inner-glow)" stroke="#ffffff" stroke-opacity="0.08" stroke-width="10" />
+
+  <!-- Vault: safe body with hinges, dial ring and a four-spoke handle -->
+  <g filter="url(#main-shadow)">
+    <path d="M356 742V792M664 742V792" stroke="url(#metal-gradient)" stroke-width="52" stroke-linecap="round" />
+    <rect x="272" y="256" width="476" height="476" rx="84" fill="#1d1b19" stroke="url(#metal-gradient)" stroke-width="44" />
+    <path d="M272 392V460M272 528V596" stroke="#22B554" stroke-width="44" stroke-linecap="round" />
+    <circle cx="510" cy="494" r="142" fill="none" stroke="url(#metal-gradient)" stroke-width="30" />
+    <path d="M510 398V590M414 494H606" stroke="#22B554" stroke-width="34" stroke-linecap="round" />
+    <circle cx="510" cy="494" r="44" fill="#22B554" />
+    <circle cx="510" cy="494" r="16" fill="#1d1b19" />
+  </g>
+
+  <!-- Ecosystem badge: three linked vault venues -->
+  <g filter="url(#square-shadow)">
+    <rect x="690" y="690" width="240" height="240" rx="62" fill="url(#square-gradient)" stroke="#ffffff" stroke-opacity="0.24" stroke-width="16" />
+    <rect x="718" y="718" width="184" height="184" rx="42" fill="#1e1c1a" />
+    <path d="M810 764L762 852H858Z" fill="none" stroke="#ebe8e3" stroke-width="16" stroke-linejoin="round" />
+    <circle cx="810" cy="764" r="25" fill="#22B554" />
+    <circle cx="762" cy="852" r="25" fill="#ebe8e3" />
+    <circle cx="858" cy="852" r="25" fill="#F62F2F" />
+  </g>
+</svg>

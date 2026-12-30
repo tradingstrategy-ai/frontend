@@ -365,7 +365,7 @@ export const createTradingPositionInfo = <T extends TradingPosition>(base: T, st
 			positionId: this.position_id,
 			tradeId: lastFailedTrade.trade_id,
 			revertReason: failedTx.revert_reason!,
-			txHash: failedTx.tx_hash!
+			txHash: failedTx.tx_hash
 		};
 	},
 

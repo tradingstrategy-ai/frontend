@@ -8,12 +8,25 @@
 import { z } from 'zod';
 import { chainId, decimal, hexString, percent, primaryKey, unixTimestamp, usDollarPrice } from './utility-types';
 
+/**
+ * Asset or pool address: an EVM address, or the synthetic ID the executor gives a vault that has no
+ * on-chain address, such as `lighter-pool-281474976552443`.
+ *
+ * Lists the ID formats explicitly so that a malformed address still fails validation. See
+ * `is_good_multichain_address()` in web3-ethereum-defi for the formats the executor accepts.
+ */
+export const multichainAddress = z
+	.string()
+	.regex(
+		/^(0x[0-9a-f]+|vlt:[0-9a-z]+|lighter-pool-(?:robinhood-)?\d+|hibachi-vault-\d+|apex-vault-\d+|derive-v3-vault-\d+)$/i
+	);
+
 export const assetType = z.enum(['token', 'collateral', 'borrowed']);
 
 // Using Zod 4's recursive types with getter syntax
 export const assetIdentifierSchema = z.object({
 	chain_id: chainId,
-	address: hexString,
+	address: multichainAddress,
 	token_symbol: z.string(),
 	decimals: z.int().nonnegative(),
 	internal_id: primaryKey.nullish(),
@@ -34,14 +47,15 @@ export const tradingPairKind = z.enum([
 	'lending_protocol_short',
 	'vault',
 	'cash',
-	'exchange_account'
+	'exchange_account',
+	'cctp_bridge'
 ]);
 
 // Using Zod 4's recursive types with getter syntax
 export const tradingPairIdentifierSchema = z.object({
 	base: assetIdentifierSchema,
 	quote: assetIdentifierSchema,
-	pool_address: hexString,
+	pool_address: multichainAddress,
 	exchange_address: hexString.nullish(),
 	internal_id: primaryKey.nullish(),
 	internal_exchange_id: primaryKey.nullish(),
