@@ -1,6 +1,7 @@
 /**
  * Fetch data needed to render the strategy frame and all subpages.
  */
+import { browser } from '$app/environment';
 import { error } from '@sveltejs/kit';
 import type { ConnectedStrategyInfo } from 'trade-executor/models/strategy-info';
 import { configuredStrategies } from 'trade-executor/schemas/configuration';
@@ -13,8 +14,15 @@ export async function load({ params, fetch, parent }) {
 	const strategyConf = configuredStrategies.get(params.strategy);
 	if (!strategyConf) error(404, 'Not found');
 
+	// SvelteKit copies a response read through its server-side `fetch` before rendering ends into the
+	// HTML. The state file is up to 60 MB uncompressed, so the server uses the global `fetch` and the
+	// browser downloads the executor's Brotli-compressed file itself. The browser retries once, because
+	// pages that await the state change to an error without it. See docs/speed.md, "Strategy state file".
+	const stateFetch = browser ? fetch : globalThis.fetch;
+	const retryDelayMs = browser ? 1000 : undefined;
+
 	// kick off slow `/state` request before awaiting metadata (returned as deferred promise)
-	const state = getStrategyState(fetch, params.strategy).catch((e) => {
+	const state = getStrategyState(stateFetch, params.strategy, { retryDelayMs }).catch((e) => {
 		console.error(`Error loading or parsing ${params.strategy} /state endpoint`);
 		console.error(e);
 	});
