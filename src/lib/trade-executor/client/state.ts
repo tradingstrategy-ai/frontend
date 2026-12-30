@@ -1,4 +1,4 @@
-import { error } from '@sveltejs/kit';
+import { error, isHttpError } from '@sveltejs/kit';
 import { publicApiError } from '$lib/helpers/public-api';
 import { configuredStrategies } from '../schemas/configuration';
 import { stateSchema } from '../schemas/state';
@@ -23,7 +23,22 @@ export async function getRawStrategyState(fetch: Fetch, strategyId: string) {
 	return resp.json();
 }
 
-export async function getStrategyState(fetch: Fetch, strategyId: string) {
-	const rawPayload = await getRawStrategyState(fetch, strategyId);
+/**
+ * Load and validate the state file of a strategy.
+ *
+ * @param fetch the fetch function to use; SvelteKit's server-side `fetch` embeds the file in the HTML
+ * @param strategyId ID of a configured strategy
+ * @param options.retryDelayMs when set, retry once after this wait if the download fails or the
+ *   executor answers with a 5xx status. A 4xx answer or an invalid state fails at once.
+ */
+export async function getStrategyState(fetch: Fetch, strategyId: string, options: { retryDelayMs?: number } = {}) {
+	const { retryDelayMs } = options;
+
+	const rawPayload = await getRawStrategyState(fetch, strategyId).catch(async (e) => {
+		if (retryDelayMs === undefined || (isHttpError(e) && e.status < 500)) throw e;
+		await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+		return getRawStrategyState(fetch, strategyId);
+	});
+
 	return stateSchema.parse(rawPayload);
 }

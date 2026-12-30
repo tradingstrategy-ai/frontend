@@ -111,8 +111,13 @@ For the state file this made the `hyper-ai` performance page 64 MB of HTML (4.9 
 
 The strategy `+layout.ts` therefore fetches `/state` with `globalThis.fetch` on the server. The HTML is
 still rendered from the state, and the browser downloads the compressed file from the executor.
-Pages stay visible while it loads, but hydrate only once it has been parsed. If the
-browser cannot download the file, the performance and position pages change to a 503 error.
+
+- **Performance, position and trade pages** await the state. They are readable while it loads, but
+  hydrate only once it has been parsed. The browser retries a failed download once; if that fails too,
+  the page changes to a 503 error.
+- **Other strategy pages** hydrate at once and fill in the position counts when the state arrives.
+- The browser may read a newer state than the server did, so values can change on hydration, and the
+  page of a position that has just closed redirects to its new address.
 
 Use the same approach, or a server-only `load` that returns just the rendered fields, for any other
 large response. `tests/integration/strategies/state-payload.test.ts` guards the strategy pages.

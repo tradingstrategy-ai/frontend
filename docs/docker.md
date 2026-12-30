@@ -158,7 +158,9 @@ docker compose logs -f frontend
 
 The logs are prefixed with `[DIAGNOSE]` and redact query strings and URL
 credentials. A `start` line without a later `done` or `failed` line identifies
-the upstream request that is hanging. Request the affected page while following
+the upstream request that is hanging. The strategy pages' request for an executor's
+`/state` file is not logged, because it bypasses SvelteKit's `fetch` (see
+[speed.md](speed.md#strategy-state-file)). Request the affected page while following
 the logs, for example:
 
 ```shell

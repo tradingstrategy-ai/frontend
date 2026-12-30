@@ -16,11 +16,13 @@ export async function load({ params, fetch, parent }) {
 
 	// SvelteKit copies every response read through its server-side `fetch` into the HTML. The state file
 	// is up to 60 MB uncompressed, so the server uses the global `fetch` and the browser downloads the
-	// executor's Brotli-compressed file itself. See docs/speed.md, "Strategy state file".
+	// executor's Brotli-compressed file itself. It retries once, because a failed download replaces the
+	// server-rendered page with an error. See docs/speed.md, "Strategy state file".
 	const stateFetch = browser ? fetch : globalThis.fetch;
+	const retryDelayMs = browser ? 1000 : undefined;
 
 	// kick off slow `/state` request before awaiting metadata (returned as deferred promise)
-	const state = getStrategyState(stateFetch, params.strategy).catch((e) => {
+	const state = getStrategyState(stateFetch, params.strategy, { retryDelayMs }).catch((e) => {
 		console.error(`Error loading or parsing ${params.strategy} /state endpoint`);
 		console.error(e);
 	});
