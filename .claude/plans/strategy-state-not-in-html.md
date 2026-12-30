@@ -49,8 +49,8 @@ fields a page renders. None of them covered the strategy state.
   page is readable while the state loads. Before, the browser had to receive the same data inside the HTML.
 - **A failed browser download would replace the rendered page with a 503.** The loaders call `error(503)`
   without a state, which used to affect client-side navigation only. The browser therefore retries once
-  after a network failure or a 5xx answer, but not after a 4xx answer or an invalid state. A lasting
-  failure still ends in a 503.
+  after a network failure, a 5xx answer or a body that is not valid JSON, but not after a 4xx answer
+  or a state that fails validation. A lasting failure still ends in a 503.
 - **The browser can read a newer state than the server did.** Values and rows update on hydration, and a
   position that has just closed redirects to its new address.
 - **`DIAGNOSE=1` no longer logs the server's `/state` request**, because the global `fetch` bypasses
@@ -66,7 +66,7 @@ fields a page renders. None of them covered the strategy state.
 
 ## Checks
 
-- The new tests fail on `master` and pass with the change; all strategy integration tests; unit tests;
+- The new browser tests fail on `master` and pass with the change; all strategy integration tests; unit tests;
   `pnpm run check`; `pnpm run lint`.
 - HTML size before and after with live executors, and repeated hydration of a production build.
 - After the release, in a fresh browser: `/state` of the live executors answers 200 with
@@ -79,3 +79,8 @@ Codex CLI with `gpt-6.3-astra` reviewed this plan on 2026-12-30: approve with ch
 cause and the place of the fix. Applied: the browser retry, the extra browser tests, the Brotli check after
 release and the documentation of the `DIAGNOSE` exception. It agreed that per-page data and a server-side
 state cache belong in a separate change.
+
+`gpt-6.2-sol` reviewed the code the same day. Applied: stricter retry and download tests, a page without a
+live RPC call in the HTML test, and exact retry wording. Not applied: rendering a position at both its old
+and new address, to prevent a redirect loop when the server reads an older state than the browser. Both
+read the same uncached executor file, so the server's next read is at least as new.

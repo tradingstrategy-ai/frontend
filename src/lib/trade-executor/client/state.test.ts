@@ -14,7 +14,7 @@ const failure = (status: number) => () => new Response('failed', { status });
 const networkError = () => {
 	throw new TypeError('Failed to fetch');
 };
-const truncated = () => new Response('{"created_at": 1', { status: 200 });
+const invalidJson = () => new Response('{"created_at": 1', { status: 200 });
 
 function mockFetch(...answers: (() => Response)[]) {
 	return vi.fn(async () => answers.shift()!());
@@ -24,7 +24,7 @@ describe('getStrategyState', () => {
 	test.each([
 		['a network error', networkError],
 		['a 502 answer', failure(502)],
-		['an incomplete download', truncated]
+		['a body that is not valid JSON', invalidJson]
 	])('retries once after %s', async (_, first) => {
 		const fetch = mockFetch(first, ok);
 		await expect(getStrategyState(fetch, id, retry)).resolves.toHaveProperty('portfolio');
@@ -39,7 +39,7 @@ describe('getStrategyState', () => {
 
 	test.each([
 		['a 404 answer', failure(404)],
-		['an invalid state', () => Response.json({})]
+		['a state that fails validation', () => Response.json({})]
 	])('does not retry after %s', async (_, first) => {
 		const fetch = mockFetch(first);
 		await expect(getStrategyState(fetch, id, retry)).rejects.toThrow();

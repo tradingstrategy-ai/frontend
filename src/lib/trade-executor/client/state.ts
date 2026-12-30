@@ -28,8 +28,9 @@ export async function getRawStrategyState(fetch: Fetch, strategyId: string) {
  *
  * @param fetch the fetch function to use; SvelteKit's server-side `fetch` embeds the file in the HTML
  * @param strategyId ID of a configured strategy
- * @param options.retryDelayMs when set, retry once after this wait if the download fails or the
- *   executor answers with a 5xx status. A 4xx answer or an invalid state fails at once.
+ * @param options.retryDelayMs when set, retry once after this wait if the request fails, the executor
+ *   answers with a 5xx status or the body is not valid JSON, as after a download that was cut off.
+ *   A 4xx answer or a state that fails validation is not retried.
  */
 export async function getStrategyState(fetch: Fetch, strategyId: string, options: { retryDelayMs?: number } = {}) {
 	const { retryDelayMs } = options;
