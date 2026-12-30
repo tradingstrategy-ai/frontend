@@ -116,9 +116,9 @@ still rendered from the state, and the browser downloads the compressed file fro
   hydrate only once it has been parsed. The browser retries once after a network failure, a 5xx answer
   or a body that is not valid JSON; if that fails too, the page changes to a 503 error.
 - **Other strategy pages** hydrate at once and fill in the position counts when the state arrives.
-- The browser requests the state with `cache: 'no-cache'`. An unchanged file costs an empty 304 answer, and
-  an old cached copy cannot contradict the server-rendered page and bounce a visitor between the open and
-  closed address of a position.
+- The browser requests the state with `cache: 'no-cache'`, so it asks the executor before reusing a cached
+  copy. The executor answers an empty 304 when the file has not changed. Otherwise an old copy could
+  contradict the server-rendered page and bounce a visitor between the open and closed address of a position.
 - The browser may read a newer state than the server did, so values can change on hydration, and the
   page of a position that has just closed redirects to its new address.
 
