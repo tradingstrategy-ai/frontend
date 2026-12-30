@@ -381,14 +381,16 @@ The current custom strategy SVGs are:
 - `static/avatars/lighter-ai.svg`
 - `static/avatars/lix.svg`
 - `static/avatars/defi-ecosystem-vault.svg`
+- `static/avatars/master-vault.svg`
 
 These follow a shared pattern:
 
 - square `1080x1080` SVG canvas
 - circular avatar composition inside the canvas
-- dark warm-neutral background, usually close to the app's dark surfaces
-- large brand or chain mark in the background
-- smaller symbolic badge in the lower-right area for the strategy concept
+- dark background: warm neutral, close to the app's dark surfaces, or tinted with the venue's colour
+- large mark in the background: the venue's brand mark, or a symbol of the strategy concept
+- usually a smaller badge in the lower-right area with whichever of the two the large mark does not show
+- a different large mark or badge for each strategy, so that two strategies on one venue can be told apart
 - subtle shadow, soft highlight ring, and simple vector geometry that stays legible at small sizes
 
 When choosing colours, use the Trading Strategy brand colours directly for logo artwork instead of semantic CSS variables:
