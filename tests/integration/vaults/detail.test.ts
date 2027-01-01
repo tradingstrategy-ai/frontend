@@ -108,6 +108,33 @@ test.describe('vault detail page', () => {
 		await expect(page.locator('.cta-actions')).toBeHidden();
 	});
 
+	test('shows each Lagoon status once when display flags overlap with vault flags', async ({ page }) => {
+		await page.goto('/vaults/lagoon-paused-vault');
+
+		const notices = page.locator('.notification-stack');
+		await expect(notices.locator('.alert-list.error')).toContainText('Vault paused');
+		await expect(notices.locator('.alert-list.error')).toContainText(
+			'Deposits, withdrawals and share transfers are paused.'
+		);
+		await expect(notices.locator('.alert-list.warning')).toContainText('Unlisted vault');
+		await expect(notices.locator('.alert-list')).toHaveCount(2);
+		await expect(page.locator('.transaction-status .status-value')).toHaveText(['Paused', 'Paused']);
+		await expect(page.locator('.notes')).toContainText('Manual note from the vault dataset.');
+	});
+
+	test('shows the Lagoon deposit closure over an older cap while keeping the withdrawal warning', async ({ page }) => {
+		await page.goto('/vaults/lagoon-closed-vault');
+
+		const warnings = page.locator('.notification-stack .alert-list.warning');
+		await expect(warnings).toHaveCount(2);
+		await expect(warnings.getByText('Deposits closed', { exact: true })).toBeVisible();
+		await expect(warnings.getByText('Withdrawals may be disabled for this vault')).toBeVisible();
+		await expect(page.locator('.transaction-status .status-value')).toHaveText([
+			'Closed',
+			'Withdrawals are temporarily restricted'
+		]);
+	});
+
 	// The tokenised-fund info alert on `/vaults/deposit-disabled-vault` is asserted in `funds.test.ts`.
 	test('explains deposit and withdrawal availability for each vault status', async ({ page }) => {
 		const warning = '.notification-stack .alert-list.warning';

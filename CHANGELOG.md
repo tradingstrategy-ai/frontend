@@ -1,5 +1,6 @@
 # Weblog of stuff
 
+- Show notices when a Lagoon vault is unlisted, closed to deposits or paused (2027-01-01).
 - Limit concurrent image processing and extend `/healthz` to restart the site when DNS lookups or file reads hang (2026-12-24).
 - Add a checkbox for AMM pools with non-stablecoin exposure to historical TVL charts (2026-12-14).
 - Show a notice on DEX market data pages that the data is only updated until 10 December 2026 (2026-12-08).

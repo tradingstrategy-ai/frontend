@@ -46,6 +46,10 @@ If R2 credentials are unavailable, each dataset can be configured with a direct 
 
 The server parses, validates, normalises, and caches the response in memory via `src/lib/top-vaults/cache.ts`, a warm cache (`src/lib/server/warm-cache.ts`). The background cache warmer reloads it hourly; visitors are served the current copy meanwhile and only wait on a cold process. A failed reload keeps the previous copy. See "Background cache warmer" in `docs/cache-invalidation.md`.
 
+#### Lagoon vault status
+
+Vault detail pages display yellow warnings for `unlisted` and `deposits_closed` and a red warning for `paused`. The page reads `flags` on Lagoon vaults and entries with `source: lagoon` in `other_data.vault_display_flags`, showing each status once. A replayed low-TVL record can carry missing or older reasons, so pause and closure flags take precedence in the corresponding transaction status labels.
+
 #### Curator crypto vaults
 
 Curator BTC and ETH tables read `crypto-vault-metadata.json` server-side from the
