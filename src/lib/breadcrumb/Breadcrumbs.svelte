@@ -26,14 +26,10 @@ https://search.google.com/structured-data/testing-tool
 
 	const baseLabels: Record<string, string> = {
 		about: 'About',
-		backtesting: 'Historical data',
 		blog: 'Blog',
 		community: 'Community',
-		exchanges: 'Decentralised exchanges',
 		glossary: 'Trading and DeFi terminology',
-		strategies: 'Our vaults',
-		tokens: 'Tokens',
-		'trading-view': 'Trading data'
+		strategies: 'Our vaults'
 	};
 
 	let breadcrumbs = $derived.by(() => {

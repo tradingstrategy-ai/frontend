@@ -55,7 +55,7 @@ pnpm run test:integration
 
 - prefix with `CI=1` to run with the CI retry policy (`ciRetries` in `tests/helpers.ts`); no test is skipped in CI
 - pass additional options to `playwright` after `--` – e.g.,
-  - `pnpm run test:integration -- trading-view` to only run tests that match "trading-view"
+  - `pnpm run test:integration -- vaults` to only run tests that match "vaults"
   - `pnpm run test:integration -- --help` to see additional `playwright` options
 
 #### This command does the following:

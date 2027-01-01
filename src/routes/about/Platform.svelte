@@ -7,7 +7,6 @@
 	import SecurityImage from '$lib/assets/illustrations/security-1.svg?raw';
 	import MarketDataImage from '$lib/assets/illustrations/analyze-data-1.svg?raw';
 	import RealtimeApiImage from '$lib/assets/illustrations/analyze-data-2.svg?raw';
-	import BacktestingImage from '$lib/assets/illustrations/database-2.svg?raw';
 </script>
 
 <section class="ds-container">
@@ -75,13 +74,6 @@
 			target="_blank"
 			rel="external"
 		/>
-	</Feature>
-
-	<Feature title="Backtesting data" image={BacktestingImage}>
-		<li>All historical price, volume and liquidity data for decentralised exchanges (DEX)</li>
-		<li>Parquet file format</li>
-		<li>Large files</li>
-		<Button slot="cta" label="See more" href="/trading-view/backtesting" />
 	</Feature>
 </section>
 

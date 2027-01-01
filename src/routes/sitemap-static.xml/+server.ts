@@ -17,17 +17,8 @@ const pages = [
 	'search',
 	'strategies',
 	'vaults/api',
-	'vaults/api/register',
-	'trading-view/backtesting',
-	'trading-view/blockchains',
-	'trading-view/exchanges',
-	'trading-view/lending-reserves',
 	'vaults',
-	'vaults/datasets',
-	'trading-view/top-list',
-	'trading-view/top-list/daily-up',
-	'trading-view/top-list/daily-down',
-	'trading-view/trading-pairs'
+	'vaults/datasets'
 ];
 
 export async function GET({ setHeaders, url }) {
