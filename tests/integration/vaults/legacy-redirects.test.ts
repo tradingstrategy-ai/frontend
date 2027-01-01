@@ -32,3 +32,14 @@ test.describe('legacy chain vault URLs', () => {
 		expect(response.headers().location).toBe('/vaults/some-vault');
 	});
 });
+
+test.describe('retired API key sign-up URLs', () => {
+	for (const path of ['/vaults/api/register', '/trading-view/api', '/trading-view/api?utm_source=docs']) {
+		test(`${path} redirects to the API overview`, async ({ request }) => {
+			const response = await request.get(path, { maxRedirects: 0 });
+
+			expect(response.status()).toBe(301);
+			expect(response.headers().location).toBe('/vaults/api');
+		});
+	}
+});
