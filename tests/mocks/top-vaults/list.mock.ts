@@ -455,7 +455,8 @@ const abnormalTvlBlacklistedVault = createTestVault('Abnormal TVL blacklisted va
 	peak_nav: 2_000_000_000,
 	risk: 'Blacklisted',
 	flags: ['abnormal_tvl'],
-	notes: 'The TVL on this vault is abnormal',
+	notes:
+		'The TVL on this vault is **abnormal**. See the [TVL review](https://example.com/tvl-review).\n\nDo not rely on the reported TVL.',
 	...core3Rating(99, 'D')
 });
 

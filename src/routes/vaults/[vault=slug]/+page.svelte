@@ -212,7 +212,13 @@ Vault detail page with performance, protocol, private-deposit, and third-party r
 
 				{#if showBlacklistedAlert}
 					<Alert size="md" title="Blacklisted">
-						{vault.notes ?? 'Unknown reason'}
+						{#if vault.notes}
+							<div class="blacklisted-note">
+								<Markdown content={vault.notes} />
+							</div>
+						{:else}
+							Unknown reason
+						{/if}
 					</Alert>
 				{/if}
 
@@ -320,6 +326,28 @@ Vault detail page with performance, protocol, private-deposit, and third-party r
 	.notification-stack {
 		display: grid;
 		gap: var(--space-md);
+	}
+
+	/* Use the alert's text style. On wide screens, a first paragraph follows the title on the same line. */
+	.blacklisted-note {
+		&,
+		:global(.markdown),
+		:global(.markdown > p:first-child) {
+			display: inline;
+		}
+
+		:global(.markdown :is(p, li)) {
+			font: inherit;
+			letter-spacing: inherit;
+		}
+
+		:global(.markdown > p:first-child + *) {
+			margin-top: 1em;
+		}
+
+		:global(.markdown > :last-child) {
+			margin-bottom: 0;
+		}
 	}
 
 	.vault-information {
