@@ -44,6 +44,29 @@ Vault detail page with performance, protocol, private-deposit, and third-party r
 	let { data } = $props();
 	let { vault, chain, protocolMetadata, curatorMetadata, stablecoinMetadata, generated_at, core3, categoryLinks } =
 		$derived(data);
+	let lagoonStatusFlags = $derived(
+		new Set([
+			...(vault.protocol_slug === 'lagoon-finance' || vault.protocol_slug === 'lagoon' ? vault.flags : []),
+			...(vault.other_data?.vault_display_flags ?? [])
+				.filter((flag) => flag.source === 'lagoon')
+				.map((flag) => flag.type)
+		])
+	);
+	let isPaused = $derived(lagoonStatusFlags.has('paused'));
+	let depositsClosed = $derived(lagoonStatusFlags.has('deposits_closed'));
+	let isUnlisted = $derived(lagoonStatusFlags.has('unlisted'));
+	// The flags can be newer than the reasons in a replayed low-TVL record.
+	let vaultWithTransactionStatus = $derived(
+		isPaused || depositsClosed
+			? {
+					...vault,
+					deposit_closed_reason: isPaused ? 'Paused' : 'Closed',
+					deposit_next_open: null,
+					redemption_closed_reason: isPaused ? 'Paused' : vault.redemption_closed_reason,
+					redemption_next_open: isPaused ? null : vault.redemption_next_open
+				}
+			: vault
+	);
 	let morphoFlags = $derived(getMorphoFlags(vault));
 	let notesDuplicateMorphoFlags = $derived(
 		morphoFlags.red.length > 0 && vault.notes?.startsWith('Morpho has flagged this vault with the following issues:')
@@ -54,13 +77,13 @@ Vault detail page with performance, protocol, private-deposit, and third-party r
 	let isTokenisedFund = $derived(vault.flags.includes('tokenised_fund'));
 	let assetType = $derived(getVaultAssetType(vault));
 	let isPrivate = $derived(isPermissionedVault(vault));
-	let isCapped = $derived(isVaultDepositCapped(vault));
+	let isCapped = $derived(!depositsClosed && isVaultDepositCapped(vault));
 	let showTvlWarning = $derived(shouldShowVaultTvlDownMoreThan95PercentWarning(vault));
 	let showLongDurationWarning = $derived(vault.flags.includes('long_duration'));
 	let showFortyAcresWithdrawalWarning = $derived(vault.flags.includes('forty_acres_withdrawal_risk'));
 	let showWithdrawalCapacityWarning = $derived(vault.withdrawal_capacity_limit?.capacity_warning === true);
 	let hasUnknownProtocol = $derived(isUnknownVaultProtocol(vault));
-	let depositMayBeDisabled = $derived(vault.deposit_closed_reason != null);
+	let depositMayBeDisabled = $derived(!depositsClosed && vault.deposit_closed_reason != null);
 	let redemptionMayBeDisabled = $derived(vault.redemption_closed_reason != null);
 	let operationWarning = $derived(
 		isCapped
@@ -76,7 +99,10 @@ Vault detail page with performance, protocol, private-deposit, and third-party r
 						: undefined
 	);
 	let hasNotifications = $derived(
-		operationWarning != null ||
+		isPaused ||
+			depositsClosed ||
+			isUnlisted ||
+			operationWarning != null ||
 			isPrivate ||
 			morphoFlags.red.length > 0 ||
 			morphoFlags.yellow.length > 0 ||
@@ -108,14 +134,32 @@ Vault detail page with performance, protocol, private-deposit, and third-party r
 	<Section class="vault-content" padding="md" --section-gap="var(--gap)">
 		{#if hasNotifications}
 			<div class="notification-stack">
-				{#if isTokenisedFund && (operationWarning || isPrivate)}
+				{#if isPaused}
+					<Alert size="md" status="error" title={`${capitalize(assetType)} paused`}>
+						Deposits, withdrawals and share transfers are paused.
+					</Alert>
+				{/if}
+
+				{#if depositsClosed}
+					<Alert size="md" status="warning" title="Deposits closed">
+						This {assetType} is closing or has closed and no longer accepts new deposits.
+					</Alert>
+				{/if}
+
+				{#if isUnlisted}
+					<Alert size="md" status="warning" title={`Unlisted ${assetType}`}>
+						Lagoon’s public app has no listing for this {assetType}.
+					</Alert>
+				{/if}
+
+				{#if isTokenisedFund && (operationWarning || isPrivate || isPaused || depositsClosed)}
 					<Alert size="md" status="info">
 						{vault.name} is a tokenised fund. It is smart contract-based, but may not offer all features of vaults.
 						<a href={resolve('/glossary/tokenised-fund')}
 							>Read more about the differences between vaults and tokenised funds here.</a
 						>
 					</Alert>
-				{:else if operationWarning}
+				{:else if operationWarning && !isPaused}
 					<Alert size="md" status="warning">{operationWarning}</Alert>
 				{/if}
 
@@ -223,7 +267,7 @@ Vault detail page with performance, protocol, private-deposit, and third-party r
 			/>
 		{/if}
 
-		<VaultTransactionStatus {vault} />
+		<VaultTransactionStatus vault={vaultWithTransactionStatus} />
 
 		{#if showNotes && vault.notes}
 			<MetricsBox class="notes" title="Notes">
@@ -235,7 +279,7 @@ Vault detail page with performance, protocol, private-deposit, and third-party r
 
 		<VaultAccessAndUpdates {vault} />
 
-		<VaultTechnicalDetailsTable {vault} {chain} {stablecoinMetadata} {generated_at} />
+		<VaultTechnicalDetailsTable vault={vaultWithTransactionStatus} {chain} {stablecoinMetadata} {generated_at} />
 	</Section>
 
 	<Section>

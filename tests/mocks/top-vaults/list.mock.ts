@@ -524,6 +524,30 @@ const cappedAndRedemptionDisabledVault = createTestVault('Capped and withdrawal 
 	period_results: [closedVaultPeriodResult]
 });
 
+const lagoonClosedVault = createTestVault('Lagoon closed vault', {
+	protocol: 'Lagoon',
+	current_nav: 1_000,
+	flags: ['deposits_closed'],
+	deposit_closed_reason: 'Max deposit cap reached (maxDeposit=0)',
+	redemption_closed_reason: 'Withdrawals are temporarily restricted'
+});
+
+const lagoonPausedVault = createTestVault('Lagoon paused vault', {
+	protocol: 'Lagoon Finance',
+	current_nav: 1_000,
+	flags: ['unlisted'],
+	redemption_closed_reason: 'Withdrawals resume in the next epoch',
+	notes: 'Manual note from the vault dataset.',
+	other_data: {
+		morpho_vault_flags: [],
+		morpho_market_flags: [],
+		vault_display_flags: [
+			{ source: 'lagoon', severity: 'red', type: 'paused' },
+			{ source: 'lagoon', severity: 'yellow', type: 'unlisted' }
+		]
+	}
+});
+
 const privateVault = createTestVault('Private vault', {
 	chain: 'base',
 	current_nav: 20_000,
@@ -822,6 +846,8 @@ export default defineMock({
 			redemptionDisabledVault,
 			depositAndRedemptionDisabledVault,
 			cappedAndRedemptionDisabledVault,
+			lagoonClosedVault,
+			lagoonPausedVault,
 			privateVault,
 			privateTokenisedFund,
 			limitedCoverageVault,
