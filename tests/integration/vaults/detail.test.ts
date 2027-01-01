@@ -101,6 +101,21 @@ test.describe('vault detail page', () => {
 		await expect(page.locator('.notes')).toHaveCount(0);
 	});
 
+	test('renders Markdown in the blacklisted notice', async ({ page }) => {
+		await page.goto('/vaults/abnormal-tvl-blacklisted-vault');
+
+		const notice = page.locator('.notification-stack .alert-list.error');
+		await expect(notice).toContainText('Blacklisted');
+		await expect(notice.locator('strong', { hasText: 'abnormal' })).toBeVisible();
+		await expect(notice.getByRole('link', { name: 'TVL review' })).toHaveAttribute(
+			'href',
+			'https://example.com/tvl-review'
+		);
+		await expect(notice.locator('p')).toHaveCount(2);
+		await expect(notice).toContainText('Do not rely on the reported TVL.');
+		await expect(notice).not.toContainText('**');
+	});
+
 	test('hides header actions on mobile', async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto('/vaults/morpho-flagged-blacklisted-vault');
