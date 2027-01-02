@@ -91,11 +91,11 @@ Vault listing and overview for one protocol.
 
 {#snippet protocolMiniChart()}
 	<VaultGroupMiniChart
-		title={`All ${protocolName} ${listingAssetTypePlural}: TVL and TVL-weighted 3-month annualised return`}
+		title={`All ${protocolName} ${listingAssetTypePlural}: TVL and TVL-weighted 3-month annualised return (mean and median)`}
 		dataUrl="/vaults/protocols/{protocolSlug}/chart-data.bin"
 		compareLabel="Compare all protocols"
 		compareHref="/vaults/historical-tvl-protocol"
-		returnTooltipLabel="TVL-weighted 3-month ann. return"
+		returnTooltipLabel="3-month ann. return"
 		returnWindowLabel="trailing 3-month"
 		returnHistoryMonthsRequired={3}
 	/>

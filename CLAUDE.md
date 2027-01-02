@@ -49,6 +49,9 @@ must not start another cleanup review.
 
 See `docs/theme.md`.
 
+Only dark mode is supported today. Do not test, screenshot, fix or tune light mode, and do not
+switch themes in browser checks.
+
 ## Common commands
 
 ```shell

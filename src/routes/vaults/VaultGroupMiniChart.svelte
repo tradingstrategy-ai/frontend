@@ -2,9 +2,12 @@
 @component
 Compact dual-axis chart for vault group detail pages.
 
-Shows historical protocol TVL as an area series and TVL-weighted average return
-as a line series. The latest return point matches the table's net-over-gross
-metric where available. Only vaults eligible for the group chart (not
+Shows historical group TVL as an area series, with the TVL-weighted mean (solid)
+and median (dashed) of the vaults' annualised returns as line series. A few large
+losses can dominate the mean; the median shows whether the typical return moved
+too. The latest return points match the table's net-over-gross metric where
+available. The median is left out when the payload has none, as in responses
+cached before the field was added. Only vaults eligible for the group chart (not
 blacklisted, above minimum TVL, within the default risk filter) are included —
 the tooltip states the included vault count.
 
@@ -31,6 +34,7 @@ the tooltip states the included vault count.
 		dataUrl: string;
 		compareLabel?: string;
 		compareHref?: string;
+		/** Names the return period in the tooltip; prefixed with "Mean" and "Median" */
 		returnTooltipLabel?: string;
 		returnWindowLabel?: string;
 		returnHistoryMonthsRequired?: number;
@@ -39,9 +43,6 @@ the tooltip states the included vault count.
 
 	interface TooltipParam {
 		axisValueLabel?: string;
-		seriesName?: string;
-		data?: number | null | [string, number];
-		color?: string;
 	}
 
 	let {
@@ -49,8 +50,8 @@ the tooltip states the included vault count.
 		dataUrl,
 		compareLabel,
 		compareHref,
-		returnTooltipLabel = 'Average TVL-weighted return',
-		returnWindowLabel = 'trailing 1 month',
+		returnTooltipLabel = '1-month ann. return',
+		returnWindowLabel = 'trailing 1-month',
 		returnHistoryMonthsRequired,
 		emptyDataSubject = 'Chart data'
 	}: Props = $props();
@@ -69,6 +70,8 @@ the tooltip states the included vault count.
 	const tvlColour = '#3b82f6';
 	const returnUpColour = '#22c55e';
 	const returnDownColour = '#ef4444';
+	// stays distinguishable from the three colours above with colour-blind vision, together with the dashes
+	const medianColour = '#c026d3';
 	const axisTextColour = '#d5deea';
 	const gridColour = 'rgba(148, 163, 184, 0.18)';
 	const axisFontSize = 12;
@@ -77,8 +80,10 @@ the tooltip states the included vault count.
 
 	let points = $derived(chartData?.points ?? []);
 	let hasPoints = $derived(points.length > 0);
-	let returnPointCount = $derived(points.filter((point) => point.apy != null).length);
-	let hasReturnLine = $derived(returnPointCount >= 2);
+	let meanSeries = $derived(getReturnSeries('apy'));
+	let medianSeries = $derived(getReturnSeries('apyMedian'));
+	let hasReturnLine = $derived(meanSeries.length >= 2);
+	let hasMedianLine = $derived(medianSeries.length >= 2);
 	let availableHistoryMonths = $derived.by(() => {
 		const firstDate = Date.parse(`${points[0]?.date}T00:00:00Z`);
 		const lastDate = Date.parse(`${points.at(-1)?.date}T00:00:00Z`);
@@ -104,6 +109,17 @@ the tooltip states the included vault count.
 			? 'less than one month'
 			: `only ${availableHistoryMonths} month${availableHistoryMonths === 1 ? '' : 's'}`
 	);
+
+	/**
+	 * [date, value] pairs with nulls dropped — the sign-based visualMap cannot handle
+	 * null points (ECharts throws while splitting the line into segments)
+	 */
+	function getReturnSeries(field: 'apy' | 'apyMedian') {
+		return points.flatMap((point): [string, number][] => {
+			const value = point[field];
+			return value == null ? [] : [[point.date, value]];
+		});
+	}
 
 	function formatDateLabel(value: string) {
 		const date = new Date(`${value}T00:00:00Z`);
@@ -144,19 +160,26 @@ the tooltip states the included vault count.
 		return `${base}${url}`;
 	}
 
+	function buildTooltipRow(label: string, value: string) {
+		return `<div style="color: #d5deea; font-family: ${chartFontFamily}; display: flex; justify-content: space-between; gap: 1rem;"><span>${label}</span><strong>${value}</strong></div>`;
+	}
+
 	function buildTooltip(params: TooltipParam[]) {
 		const date = params[0]?.axisValueLabel ?? '';
-		const tvl = params.find((param) => param.seriesName === 'TVL')?.data;
-		const returnData = params.find((param) => param.seriesName === 'Average TVL-weighted return')?.data;
-		const averageReturn = Array.isArray(returnData) ? returnData[1] : returnData;
+		const point = points.find((candidate) => candidate.date === date);
+		const hasMedian = medianSeries.length > 0;
 		const vaultCount = chartData?.meta.vaultCount;
 		const tvlLabel = vaultCount ? `Total TVL across ${vaultCount} vault${vaultCount === 1 ? '' : 's'}` : 'Total TVL';
+		const medianExplanation = hasMedian
+			? ' The mean is the average return per dollar invested. At least half of the TVL with a return is in vaults at or above the median.'
+			: '';
 
 		return [
 			`<div style="margin-bottom: 0.35rem; color: #ffffff; font-family: ${chartFontFamily}; font-weight: 700;">${formatDateLabel(date)}</div>`,
-			`<div style="color: #d5deea; font-family: ${chartFontFamily}; display: flex; justify-content: space-between; gap: 1rem;"><span>${tvlLabel}</span><strong>${typeof tvl === 'number' ? formatUsd(tvl) : 'n/a'}</strong></div>`,
-			`<div style="color: #d5deea; font-family: ${chartFontFamily}; display: flex; justify-content: space-between; gap: 1rem;"><span>${returnTooltipLabel}</span><strong>${typeof averageReturn === 'number' ? formatReturn(averageReturn) : 'n/a'}</strong></div>`,
-			`<div style="width: 14rem; max-width: 14rem; white-space: normal; overflow-wrap: anywhere; margin-top: 0.45rem; color: #94a3b8; font-family: ${chartFontFamily}; font-size: 0.78rem; line-height: 1.35;">Return is annualised from each vault's ${returnWindowLabel} share-price return, weighted by that vault's TVL. The latest point uses the same net-over-gross return metric as the table where available.</div>`
+			buildTooltipRow(tvlLabel, point ? formatUsd(point.tvl) : 'n/a'),
+			buildTooltipRow(`Mean ${returnTooltipLabel}`, formatReturn(point?.apy)),
+			hasMedian ? buildTooltipRow(`Median ${returnTooltipLabel}`, formatReturn(point?.apyMedian)) : '',
+			`<div style="width: 0; min-width: 100%; white-space: normal; overflow-wrap: anywhere; margin-top: 0.45rem; color: #94a3b8; font-family: ${chartFontFamily}; font-size: 0.78rem; line-height: 1.35;">Returns are annualised from each vault's ${returnWindowLabel} share-price return and weighted by TVL.${medianExplanation} The latest point uses the table's net-over-gross returns where available.</div>`
 		].join('');
 	}
 
@@ -184,19 +207,14 @@ the tooltip states the included vault count.
 
 		const dates = points.map((point) => point.date);
 		const tvlSeries = points.map((point) => point.tvl);
-		// [date, value] pairs with nulls dropped — the sign-based visualMap cannot
-		// handle null points (ECharts throws while splitting the line into segments)
-		const returnSeries = points
-			.filter((point) => point.apy != null)
-			.map((point) => [point.date, point.apy] as [string, number]);
 
 		chartInstance = echartsApi.init(chartContainer);
 		chartInstance.setOption({
 			animationDuration: 300,
 			animationEasing: 'quadraticOut',
 			backgroundColor: 'transparent',
-			color: [tvlColour, returnUpColour],
-			// colour the return line by sign: green above zero, red at/below zero;
+			color: [tvlColour, returnUpColour, medianColour],
+			// colour the mean line (series 1) by sign: green above zero, red at/below zero;
 			// pieces need finite bounds — open-ended pieces crash the ECharts line
 			// gradient renderer ("Cannot read properties of undefined (reading 'coord')")
 			visualMap: {
@@ -216,6 +234,7 @@ the tooltip states the included vault count.
 				left: 8,
 				containLabel: true
 			},
+			// the legend is in the markup, as ECharts cannot show the mean's two colours
 			legend: {
 				show: false
 			},
@@ -303,7 +322,7 @@ the tooltip states the included vault count.
 					data: tvlSeries
 				},
 				{
-					name: 'Average TVL-weighted return',
+					name: 'Mean',
 					type: 'line',
 					yAxisIndex: 1,
 					showSymbol: false,
@@ -312,8 +331,23 @@ the tooltip states the included vault count.
 					symbolSize: 4,
 					// line colour comes from the sign-based visualMap above
 					lineStyle: { width: 2 },
-					data: returnSeries
-				}
+					data: meanSeries
+				},
+				...(medianSeries.length > 0
+					? [
+							{
+								name: 'Median',
+								type: 'line',
+								yAxisIndex: 1,
+								showSymbol: false,
+								symbol: 'circle',
+								symbolSize: 4,
+								lineStyle: { width: 2, type: [5, 4], color: medianColour },
+								itemStyle: { color: medianColour },
+								data: medianSeries
+							}
+						]
+					: [])
 			]
 		});
 
@@ -393,9 +427,36 @@ the tooltip states the included vault count.
 
 <div class="protocol-mini-chart" data-testid="vault-group-mini-chart" bind:this={root}>
 	<header>
-		<div>
-			<p>{title}</p>
-		</div>
+		<p>{title}</p>
+		<!-- every item is shown while loading, so the legend does not shift the chart when data arrives -->
+		{#if dataLoading || (hasPoints && !chartError)}
+			<ul class="legend" aria-label="Chart legend">
+				<li>
+					<svg viewBox="0 0 20 8" aria-hidden="true">
+						<rect width="20" height="8" fill={tvlColour} fill-opacity="0.36" />
+						<path d="M0 1h20" stroke={tvlColour} />
+					</svg>
+					TVL
+				</li>
+				{#if dataLoading || hasReturnLine}
+					<li>
+						<svg viewBox="0 0 20 8" aria-hidden="true">
+							<path d="M0 4h10" stroke={returnUpColour} />
+							<path d="M10 4h10" stroke={returnDownColour} />
+						</svg>
+						Mean
+					</li>
+				{/if}
+				{#if dataLoading || hasMedianLine}
+					<li>
+						<svg viewBox="0 0 20 8" aria-hidden="true">
+							<path d="M0 4h20" stroke={medianColour} stroke-dasharray="5 2.5" />
+						</svg>
+						Median
+					</li>
+				{/if}
+			</ul>
+		{/if}
 	</header>
 
 	<div class="chart-surface">
@@ -453,15 +514,36 @@ the tooltip states the included vault count.
 	}
 
 	header {
-		display: flex;
-		align-items: start;
-		justify-content: space-between;
-		gap: 0.75rem;
+		display: grid;
+		gap: 0.375rem;
 
 		p {
 			margin: 0;
 			color: var(--c-text);
 			font: var(--f-ui-sm-medium);
+		}
+	}
+
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		color: var(--c-text-light);
+		font: var(--f-ui-xs-medium);
+
+		li {
+			display: flex;
+			align-items: center;
+			gap: 0.375rem;
+		}
+
+		svg {
+			width: 1.25rem;
+			height: 0.5rem;
+			stroke-width: 2;
 		}
 	}
 

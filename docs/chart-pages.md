@@ -22,7 +22,7 @@ The vault chart pages linked from the top `Charts` menu are:
 Related vault list pages also include charts:
 
 - `/vaults/stablecoins`, `/chains`, `/protocols`, and `/curators` use `MarketSharePieChart.svelte`.
-- Group detail pages use `VaultGroupMiniChart.svelte`.
+- Group detail pages use `VaultGroupMiniChart.svelte`. It shows the TVL-weighted mean and median of the vaults' annualised returns next to TVL: 3-month returns on protocol pages, 1-month on chain, curator, stablecoin and strategy pages. Both lines come from `buildProtocolMiniChartPayload()` and use the same vaults and weights; the last point uses the listing table's returns where available.
 - Vault detail pages use lightweight-charts components for share price, utilisation, and benchmark series.
 
 Vault detail pages store the selected share-price/equity-curve range in the `period`
@@ -161,7 +161,7 @@ Existing chart types include:
 - Stacked area charts: historical TVL by chain, stablecoin, and protocol.
 - Heatmaps: stablecoin / chain TVL matrix.
 - Pie charts: current market share by stablecoin, chain, protocol, or curator.
-- Mini line charts: group-level vault TVL history.
+- Mini line charts: group-level vault TVL history with mean and median returns.
 - Candlestick, baseline, area, histogram, and benchmark overlays: lightweight-charts time-series components.
 
 ### Vault group listing headers

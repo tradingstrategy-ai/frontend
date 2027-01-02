@@ -23,7 +23,10 @@ export interface ProtocolMiniChartLatestApyRow {
 export interface ProtocolMiniChartPoint {
 	date: string;
 	tvl: number;
+	/** TVL-weighted mean of the vaults' annualised returns */
 	apy: number | null;
+	/** TVL-weighted median of the same returns. Missing from payloads cached before the field was added. */
+	apyMedian?: number | null;
 }
 
 export interface ProtocolMiniChartPayload {
@@ -50,6 +53,11 @@ interface FilledVaultPoint {
 	dayMs: number;
 	tvl: number;
 	sharePrice: number | null;
+}
+
+interface VaultReturn {
+	tvl: number;
+	apy: number;
 }
 
 interface ProtocolMiniChartOptions {
@@ -130,19 +138,45 @@ function resolveOptions(optionsOrGeneratedAt?: Date | ProtocolMiniChartOptions):
 	};
 }
 
-function getLatestApyOverride(rows: ProtocolMiniChartLatestApyRow[]) {
+/**
+ * Calculate the TVL-weighted mean and median of one day's annualised vault returns.
+ *
+ * A few large losses can dominate the mean, so the median shows whether the typical return
+ * moved as well. It is weighted by TVL because many small vaults have a flat share price, which
+ * would pull an unweighted median to zero. Both are null when no vault with TVL has a return.
+ *
+ * @param returns annualised return and TVL of each vault eligible on the day
+ */
+function summariseReturns(returns: VaultReturn[]): Pick<ProtocolMiniChartPoint, 'apy' | 'apyMedian'> {
+	const weightedReturns = returns.filter(({ tvl }) => tvl > 0);
 	let weightedSum = 0;
-	let weight = 0;
+	let totalTvl = 0;
 
-	for (const row of rows) {
-		if (!Number.isFinite(row.tvl) || row.tvl <= 0) continue;
-		if (row.apy == null || !Number.isFinite(row.apy) || row.apy > MAX_APY_THRESHOLD) continue;
-
-		weightedSum += row.tvl * row.apy;
-		weight += row.tvl;
+	for (const { tvl, apy } of weightedReturns) {
+		weightedSum += tvl * apy;
+		totalTvl += tvl;
 	}
 
-	return weight > 0 ? weightedSum / weight : null;
+	if (totalTvl === 0) return { apy: null, apyMedian: null };
+
+	let cumulativeTvl = 0;
+	const median = weightedReturns
+		.toSorted((left, right) => left.apy - right.apy)
+		.find(({ tvl }) => (cumulativeTvl += tvl) >= totalTvl / 2);
+
+	return { apy: weightedSum / totalTvl, apyMedian: median?.apy ?? null };
+}
+
+/** Whether an annualised return can be charted: a finite number that is not an implausible outlier. */
+function isUsableApy(apy: number | null | undefined): apy is number {
+	return apy != null && Number.isFinite(apy) && apy <= MAX_APY_THRESHOLD;
+}
+
+/** Summarise the table's latest returns, which replace the last point's share-price returns. */
+function getLatestApyOverride(rows: ProtocolMiniChartLatestApyRow[]) {
+	return summariseReturns(
+		rows.flatMap(({ tvl, apy }) => (Number.isFinite(tvl) && isUsableApy(apy) ? [{ tvl, apy }] : []))
+	);
 }
 
 export function buildProtocolMiniChartPayload(
@@ -196,8 +230,7 @@ export function buildProtocolMiniChartPayload(
 	const points: ProtocolMiniChartPoint[] = allDays.map((day) => {
 		const dayMs = Date.parse(`${day}T00:00:00Z`);
 		let tvl = 0;
-		let apyWeightedSum = 0;
-		let apyWeight = 0;
+		const returns: VaultReturn[] = [];
 
 		for (const vaultPoints of filledVaultSeries) {
 			const current = getPointAtOrBefore(vaultPoints, dayMs);
@@ -220,22 +253,14 @@ export function buildProtocolMiniChartPayload(
 			if (returnRate <= -1) continue;
 
 			const apy = annualizedReturn(new Date(lookback.dayMs), new Date(current.dayMs), returnRate);
-
-			if (apy == null || !Number.isFinite(apy) || apy > MAX_APY_THRESHOLD) continue;
-
-			apyWeightedSum += current.tvl * apy;
-			apyWeight += current.tvl;
+			if (isUsableApy(apy)) returns.push({ tvl: current.tvl, apy });
 		}
 
-		return {
-			date: day,
-			tvl,
-			apy: apyWeight > 0 ? apyWeightedSum / apyWeight : null
-		};
+		return { date: day, tvl, ...summariseReturns(returns) };
 	});
 	const latestApyOverride = getLatestApyOverride(latestApyRows);
-	if (latestApyOverride != null && points.length > 0) {
-		points[points.length - 1] = { ...points[points.length - 1], apy: latestApyOverride };
+	if (latestApyOverride.apy != null && points.length > 0) {
+		points[points.length - 1] = { ...points[points.length - 1], ...latestApyOverride };
 	}
 
 	return {

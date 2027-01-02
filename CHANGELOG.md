@@ -1,5 +1,6 @@
 # Weblog of stuff
 
+- Show the TVL-weighted median return next to the mean in protocol, chain, curator, stablecoin and strategy vault charts (2027-01-02).
 - Show notices when a Lagoon vault is unlisted, closed to deposits or paused (2027-01-01).
 - Limit concurrent image processing and extend `/healthz` to restart the site when DNS lookups or file reads hang (2026-12-24).
 - Add a checkbox for AMM pools with non-stablecoin exposure to historical TVL charts (2026-12-14).
