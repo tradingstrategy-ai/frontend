@@ -117,9 +117,9 @@ implementation rather than dumping the entire patch into context.
 7. **Verify UI changes in the browser.** For changed components, styles or
    pages, follow "Browser automation" in `CLAUDE.md`: open the affected routes
    with Playwright against the `pnpm run dev` server, never `pnpm run preview`.
-   Check dark and light colour modes, a phone-width viewport, and that
-   tooltips remain readable and are not too wide. Record completion, or N/A
-   when nothing rendered changes.
+   Check dark mode only, as light mode is not supported today. Include a
+   phone-width viewport, and check that tooltips remain readable and are not
+   too wide. Record completion, or N/A when nothing rendered changes.
 8. **Obtain an independent review** using the opposite agent as described below.
 
 ## Review with the opposite agent

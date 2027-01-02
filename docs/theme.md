@@ -8,8 +8,8 @@ It is written primarily for LLM consumption. When generating or editing UI in th
 
 - The frontend uses semantic CSS custom properties as design tokens.
 - The active CSS token bundle is imported from `src/lib/components/css/index.css`.
-- Dark mode is the default.
-- Light mode is supported through the same semantic token names.
+- Only dark mode is supported today. Design, test and screenshot UI in dark mode only.
+- Light mode values still exist under the same semantic token names, but they are not maintained.
 - Theme resolution is handled on the server and applied to the root HTML element.
 
 ## Primary source files
@@ -98,6 +98,8 @@ Practical use in dark mode:
 
 ### Light mode colours
 
+Light mode is not supported today. These values are listed for reference only.
+
 Light mode keeps the same semantic token names and swaps the neutral values:
 
 - `--c-body: hsl(var(--hue-1) 100% 96%)`
@@ -157,7 +159,7 @@ When a native select needs themed option-menu colours, explicitly set both prope
 }
 ```
 
-The semantic tokens keep this pairing readable in dark and light modes. Do not set only `color`, and do not use hard-coded black or white. Keep native selects where their browser-provided keyboard and assistive-technology behaviour is desirable; use a custom listbox only when the menu itself needs a fully controlled design.
+The semantic tokens keep this pairing readable. Do not set only `color`, and do not use hard-coded black or white. Keep native selects where their browser-provided keyboard and assistive-technology behaviour is desirable; use a custom listbox only when the menu itself needs a fully controlled design.
 
 ## Typography
 
@@ -321,7 +323,7 @@ Guidance:
 
 ## Colour mode behaviour
 
-From `docs/architecture.md` and the active CSS:
+Only dark mode is supported today. The switching mechanism remains in the code:
 
 - Dark/light mode is controlled via `data-color-mode` on the HTML element.
 - The PostCSS dark-theme-class flow is used to support colour mode switching.
@@ -338,7 +340,7 @@ If you are generating or editing UI in this repo:
 - Use the spacing scale from `space.css`.
 - Use typography tokens from the layer already used by the component.
 - Use breakpoints from `breakpoints.css`.
-- Assume dark mode first, but do not break light mode.
+- Target dark mode only. Do not spend time on light mode or theme switching.
 - Keep surfaces slightly translucent or token-derived rather than flat and stark.
 - Avoid introducing a new design system inside an old component.
 

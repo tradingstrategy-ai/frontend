@@ -85,7 +85,8 @@ This project uses Svelte 5 with experimental features enabled in `svelte.config.
 
 ### Theming
 
-- Dark/light mode via `data-color-mode` attribute on `<html>` tag
+- Only dark mode is supported today; see `docs/theme.md`
+- Colour mode set via `data-color-mode` attribute on `<html>` tag
 - Controlled by PostCSS dark-theme-class plugin
 - Server-side rendering prevents FOUC (Flash of Unstyled Content)
 - Colour mode stored in `ts-color-mode` cookie

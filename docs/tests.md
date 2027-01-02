@@ -51,6 +51,11 @@ pnpm run build --mode=test
 pnpm run test:integration
 ```
 
+Do not run unit tests or another test-mode build at the same time as `pnpm run build --mode=test`.
+They share `.svelte-kit-test`, and the client and server can end up with different version hashes.
+Pages then render but never hydrate, with `Cannot read properties of undefined (reading 'env')` in
+the browser console.
+
 #### Options:
 
 - prefix with `CI=1` to run with the CI retry policy (`ciRetries` in `tests/helpers.ts`); no test is skipped in CI
